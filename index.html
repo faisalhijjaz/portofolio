@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Faisal Hijjaz</title>
+
+  <!--
+  ═══════════════════════════════════════════════════════════════
+  DAFTAR ISI FILE INI
+  ───────────────────────────────────────────────────────────────
+  CSS (di bawah, dalam <style>)
+    0. Font & warna          ← ganti font / warna di sini
+    1. Dasar
+    2. Gambar & placeholder
+    3. Navigasi (kanan atas)
+    4. Halaman WELCOME       (strip karya yang jalan sendiri)
+    5. Halaman WORKS         (grid per project)
+    6. DETAIL                (gambar besar saat thumbnail diklik)
+    7. Halaman INFO          (bio, daftar, klien, kontak)
+    8. Layar kecil & kurangi gerakan
+
+  HTML (dalam <body>)
+    Navigasi · Welcome · Works · Detail · Info
+
+  JAVASCRIPT
+    A. PENGATURAN & DATA     ← bagian yang biasanya kamu edit
+    B. LOGIKA                ← tidak perlu diubah
+  ═══════════════════════════════════════════════════════════════
+  -->
+
+  <!-- Kalau mau pakai Google Font, taruh <link> font-nya di sini,
+       lalu ganti --font di bagian 0. -->
+
+  <style>
+    /* ═════════════════════════════════════════════
+       0. FONT & WARNA
+       ═════════════════════════════════════════════ */
+    :root {
+      --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+      /* Halaman Welcome & Works (terang) */
+      --bg:   #ffffff;   /* latar */
+      --ink:  #000000;   /* teks utama */
+      --soft: #cfcfcf;   /* teks abu-abu */
+      --accent: #3c35f2; /* garis fokus keyboard */
+
+      /* Halaman Info (selalu gelap) */
+      --info-bg:   #000000;
+      --info-ink:  #ffffff;
+      --info-soft: rgba(255, 255, 255, .55);
+      --info-tint: #7a0f0f;  /* warna merah di bagian kontak */
+
+      --edge: 24px;          /* jarak konten ke tepi layar */
+
+      /* ── UKURAN WORKS ── ubah di sini
+         clamp(min, ideal, max): ukuran ikut lebar layar,
+         tapi tidak lebih kecil dari min / lebih besar dari max */
+      --works-thumb-h:   clamp(140px, 14vw, 230px);   /* tinggi thumbnail */
+      --works-gap-x:     20px;                      /* jarak kiri-kanan antar thumbnail */
+      --works-gap-y:     clamp(28px, 4vh, 48px);    /* jarak antar baris */
+      --works-preview-w: clamp(240px, 26vw, 400px); /* lebar preview saat hover */
+
+      color-scheme: light;
+      box-sizing: border-box;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    /* Mode gelap (ikut setelan perangkat, atau tombol ◐ di Works) */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) { --bg: #111111; --ink: #ffffff; --soft: #555555; color-scheme: dark; }
+    }
+    :root[data-theme="dark"] { --bg: #111111; --ink: #ffffff; --soft: #555555; color-scheme: dark; }
+
+
+    /* ═════════════════════════════════════════════
+       1. DASAR
+       ═════════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: inherit; margin: 0; padding: 0; }
+    html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+    html, body { height: 100%; }
+    body {
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+    /* Gaya teks kecil yang dipakai di banyak tempat (menu, tombol, header) */
+    .small-caps {
+      font-size: 12px; font-weight: 700; line-height: 1;
+      text-transform: uppercase; letter-spacing: -.01em;
+    }
+    .is-active { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+    .hover-line:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+
+    /* ═════════════════════════════════════════════
+       2. GAMBAR & PLACEHOLDER
+       ═════════════════════════════════════════════ */
+    .cover, .contain {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      display: block; pointer-events: none;
+    }
+    .cover   { object-fit: cover; }
+    .contain { object-fit: contain; object-position: bottom center; }
+
+    /* Placeholder warna — dipakai kalau gambar tidak ketemu */
+    .ph {
+      position: absolute; inset: -8%;
+      filter: blur(28px) saturate(1.1);
+      transform: scale(1.04);
+    }
+
+
+    /* ═════════════════════════════════════════════
+       3. NAVIGASI (kanan atas)
+       ═════════════════════════════════════════════ */
+    .nav {
+      position: fixed; z-index: 30;
+      top: calc(env(safe-area-inset-top, 0px) + var(--edge));
+      right: var(--edge);
+      display: flex; gap: 18px;
+    }
+
+    /* Bagian yang tampil/sembunyi tergantung halaman aktif.
+       body punya atribut data-page="welcome" / "works" / "info". */
+    .page {
+      opacity: 0; visibility: hidden;
+      transition: opacity .45s, visibility 0s .45s;
+    }
+    body[data-page="welcome"] .page-welcome,
+    body[data-page="works"]   .page-works,
+    body[data-page="info"]    .page-info {
+      opacity: 1; visibility: visible;
+      transition: opacity .45s;
+    }
+    body[data-page="welcome"] { touch-action: none; }
+    body[data-page="info"] .nav { visibility: hidden; }
+
+
+    /* ═════════════════════════════════════════════
+       4. HALAMAN WELCOME
+       ═════════════════════════════════════════════ */
+
+    /* 4a. Judul + deskripsi (kiri atas, muncul saat karya ditunjuk) */
+    .welcome-caption {
+      position: fixed; z-index: 5;
+      top: calc(env(safe-area-inset-top, 0px) + var(--edge));
+      left: var(--edge);
+      max-width: min(30ch, 70vw);
+      font-size: clamp(20px, 2.2vw, 32px);
+      font-weight: 700; line-height: 1.04; letter-spacing: -.025em;
+      pointer-events: none;
+    }
+    .welcome-caption h1 { font: inherit; }
+    .welcome-caption p  { color: var(--soft); }
+    .welcome-caption > * { transition: opacity .35s, filter .35s; }
+    .welcome-caption.is-hidden > * { opacity: 0; filter: blur(6px); }
+
+    /* 4b. Strip karya */
+    .welcome-track {
+      position: fixed; left: 0; right: 0; z-index: 1;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + var(--edge));
+      cursor: grab;
+    }
+    .welcome-track.is-dragging { cursor: grabbing; }
+
+    .welcome-item {
+      position: absolute; left: 0; bottom: 0;
+      overflow: hidden;
+      will-change: transform, width;
+    }
+    .welcome-item > a { position: absolute; inset: 0; display: block; }
+    .welcome-item.card,
+    .welcome-item.landscape { background: #ececec; }
+    .welcome-item.teks  { overflow: visible; }
+    .welcome-item.teks .teks-box {
+      position: absolute; left: 0; right: 0; bottom: 0;
+      font-size: 10px; line-height: 1.3;
+    }
+    .welcome-item.teks b    { display: block; font-weight: 700; }
+    .welcome-item.teks span { color: #6b6b6b; }
+
+
+    /* ═════════════════════════════════════════════
+       5. HALAMAN WORKS
+       ═════════════════════════════════════════════ */
+
+    /* 5a. Bar kiri atas: nama + filter kategori */
+    .works-bar {
+      position: fixed; z-index: 30;
+      top: calc(env(safe-area-inset-top, 0px) + var(--edge));
+      left: var(--edge);
+      display: flex; align-items: baseline; gap: clamp(24px, 6vw, 88px);
+    }
+    .works-bar .name { white-space: nowrap; }
+    .works-filters { display: flex; gap: 14px; }
+    .works-filters button { text-transform: inherit; color: var(--soft); transition: color .2s; }
+    .works-filters button:hover,
+    .works-filters button.is-active { color: var(--ink); }
+
+    /* 5b. Area scroll + grid */
+    .works {
+      position: fixed; inset: 0; z-index: 2;
+      overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+      background: var(--bg);
+      padding: calc(env(safe-area-inset-top, 0px) + clamp(96px, 16vh, 130px)) var(--edge) 120px;
+    }
+    /* Satu thumbnail = satu project, mengalir kiri ke kanan.
+       Ukuran diatur di bagian 0 (--works-thumb-h, --works-gap-x, --works-gap-y). */
+    .works-grid {
+      display: flex; flex-wrap: wrap; align-items: flex-end;
+      gap: var(--works-gap-y) var(--works-gap-x);
+      transition: opacity .3s;
+    }
+    .works-grid.is-fading { opacity: 0; }
+    /* Project dengan banyak gambar → satu baris penuh. Project 1 gambar tetap mengalir seperti biasa. */
+    .works-row { display: contents; }
+    .works-row.is-multi {
+      display: flex; flex-wrap: wrap; align-items: flex-end;
+      flex: 0 0 100%;
+      gap: var(--works-gap-y) var(--works-gap-x);
+    }
+    .works-thumb {
+      position: relative; display: block;
+      height: var(--works-thumb-h); aspect-ratio: var(--ratio, 1);
+      overflow: hidden;
+      background: rgba(127, 127, 127, .12);                    /* cadangan iOS lama */
+      background: color-mix(in srgb, var(--ink) 7%, var(--bg));
+      transition: opacity .35s;
+    }
+    /* Saat satu thumbnail ditunjuk, yang lain memudar */
+    .works-grid.has-focus .works-thumb:not(.is-focus) { opacity: .16; }
+    .works-empty { font-size: 14px; color: var(--soft); }
+
+    /* 5b-2. Preview gambar besar di samping kursor (saat thumbnail ditunjuk) */
+    .works-preview {
+      position: fixed; z-index: 36; left: 0; top: 0;
+      width: var(--works-preview-w); aspect-ratio: var(--ratio, 1.6);
+      max-height: 46vh;
+      overflow: hidden; pointer-events: none;
+      background: rgba(127, 127, 127, .12);
+      background: color-mix(in srgb, var(--ink) 7%, var(--bg));
+      box-shadow: 0 18px 40px rgba(0, 0, 0, .18);
+      opacity: 0; scale: .92;
+      transition: opacity .25s, scale .35s cubic-bezier(.2, .7, .1, 1);
+    }
+    .works-preview.is-on { opacity: 1; scale: 1; }
+    .works-preview > div { position: absolute; inset: 0; }
+
+    /* 5c. Judul di samping kursor (huruf muncul acak / dissolve) */
+    .works-label {
+      position: fixed; z-index: 35; left: 0; top: 0;
+      pointer-events: none;
+      font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: -.01em;
+      white-space: nowrap;
+    }
+    .works-label span {
+      display: inline-block;
+      opacity: 0; filter: blur(3px);
+      transition: opacity .22s calc(var(--d) * .5), filter .22s calc(var(--d) * .5);
+    }
+    .works-label.is-on span {
+      opacity: 1; filter: blur(0);
+      transition: opacity .3s var(--d), filter .3s var(--d);
+    }
+
+    /* 5d. Tombol terang / gelap */
+    .theme-toggle {
+      position: fixed; z-index: 30;
+      right: var(--edge); bottom: calc(env(safe-area-inset-bottom, 0px) + var(--edge));
+      width: 18px; height: 18px;
+    }
+    .theme-toggle svg { width: 100%; height: 100%; display: block; }
+
+
+    /* ═════════════════════════════════════════════
+       6. DETAIL
+       ═════════════════════════════════════════════ */
+    .detail {
+      position: fixed; inset: 0; z-index: 40;
+      display: grid; grid-template-rows: auto 1fr auto;
+      background: var(--bg);
+      touch-action: none;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      opacity: 0; visibility: hidden; transition: opacity .45s, visibility 0s .45s;
+    }
+    .detail.is-open { opacity: 1; visibility: visible; transition: opacity .45s; }
+    .detail-head {
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline;
+      padding: var(--edge);
+    }
+    .detail-head .name  { justify-self: start; }
+    .detail-head .title { text-transform: none; font-size: 13px; text-align: center; }
+    .detail-head .close { justify-self: end; }
+    .detail-stage { position: relative; overflow: hidden; }
+    .detail-slide {
+      position: absolute; inset: 0;
+      display: grid; place-items: center;
+      padding: 0 var(--edge);
+      transition: transform .85s cubic-bezier(.7, 0, .2, 1), opacity .85s;
+    }
+    .detail-frame {
+      position: relative; overflow: hidden;
+      width: min(80vw, 1200px); height: min(100%, 72vh);
+    }
+    .detail-frame .ph { inset: 0; filter: none; transform: none; }
+    .detail-count { padding: var(--edge); font-variant-numeric: tabular-nums; }
+
+
+    /* ═════════════════════════════════════════════
+       7. HALAMAN INFO
+       ═════════════════════════════════════════════ */
+    .info {
+      position: fixed; inset: 0; z-index: 45;
+      overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+      background: var(--info-bg); color: var(--info-ink);
+      color-scheme: dark;
+    }
+
+    /* 7a. Header: nama + Close */
+    .info-head {
+      position: fixed; z-index: 3; left: 0; right: 0;
+      top: env(safe-area-inset-top, 0px);
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: var(--edge);
+      mix-blend-mode: difference; color: #fff;
+      pointer-events: none;
+    }
+    .info-head a, .info-head button { pointer-events: auto; }
+
+    /* 7b. Bio: judul + paragraf menempel, daftar kanan ikut scroll */
+    .info-bio {
+      position: relative;
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6vw;
+      padding: 0 var(--edge);
+    }
+    .info-bio-main {
+      position: sticky; top: 0;
+      height: 100vh; height: 100svh;
+      display: flex; flex-direction: column; justify-content: center;
+    }
+    .info-headline {
+      font-size: clamp(48px, 8.6vw, 136px);
+      font-weight: 500; line-height: .9; letter-spacing: -.035em;
+      text-transform: uppercase;
+      margin-bottom: clamp(24px, 4vh, 44px);
+    }
+    .info-headline .line { display: block; overflow: hidden; padding-bottom: .04em; }
+    .info-headline .line > span {
+      display: inline-block; transform: translateY(105%);
+      transition: transform 1s cubic-bezier(.2, .7, .1, 1);
+    }
+    .info-headline .line:nth-child(2) > span { transition-delay: .12s; }
+    body[data-page="info"] .info-headline .line > span { transform: none; }
+    .info-text { max-width: 62ch; font-size: clamp(14px, 1.05vw, 16px); line-height: 1.75; }
+    .info-text p + p { margin-top: 1em; }
+
+    /* 7b2. Foto di tengah (ikut menempel bersama judul); rasionya diatur di infoData.photoRatio */
+    .info-photo {
+      --r: 1.3333;                                          /* lebar / tinggi, diisi JS */
+      position: absolute; right: 2.5vw; top: 50%;
+      font-size: clamp(14px, 1.05vw, 16px);                 /* sama dengan .info-text, supaya hitungan 'ch' sama */
+      width: min(var(--pw, 54vw), calc(100% - 48ch - 2vw), calc(var(--ph, 82svh) * var(--r)));   /* tidak menabrak paragraf (lebar teks 48ch) */
+      aspect-ratio: var(--r);
+      margin: 0; overflow: hidden;
+      opacity: 0; transform: translateY(-50%) scale(.97);
+      transition: opacity 1s .25s ease, transform 1.2s .25s cubic-bezier(.2, .7, .1, 1);
+    }
+    .info-photo[hidden] { display: none; }
+    .info-bio-main.has-photo .info-text { max-width: 48ch; }   /* paragraf dirapatkan supaya foto bisa lebih besar */
+    .info-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    body[data-page="info"] .info-photo { opacity: 1; transform: translateY(-50%); }
+
+    /* 7c. Daftar kolom kanan (Keahlian, Tools, …) */
+    .info-lists {
+      padding: 30vh 0 40vh;
+      display: flex; flex-direction: column; gap: 28vh;
+      text-align: right;
+    }
+    .info-lists h2 { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: .01em; margin-bottom: 18px; }
+    .info-lists li { list-style: none; font-size: 13px; line-height: 1; padding: 10px 0; }
+    .info-lists h2, .info-lists li { will-change: opacity; }  /* opacity diatur JS saat scroll */
+    /* Animasi masuk: naik dari balik garis + blur ke tajam */
+    .reveal { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
+    .reveal > span {
+      display: inline-block;
+      transform: translateY(110%); filter: blur(6px); opacity: 0;
+      transition: transform .9s cubic-bezier(.2, .7, .1, 1) var(--d, 0s),
+                  filter .9s ease var(--d, 0s),
+                  opacity .6s ease var(--d, 0s);
+    }
+    .is-in > .reveal > span { transform: none; filter: blur(0); opacity: 1; }
+
+    /* 7d. Klien */
+    .info-clients { padding: 18vh var(--edge) 22vh; }
+    .info-clients h2 { font-size: 13px; font-weight: 700; text-transform: uppercase; }
+    .info-clients .sub { font-size: 12px; color: var(--info-soft); margin: 6px 0 clamp(40px, 8vh, 80px); }
+    .info-logos {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      row-gap: clamp(28px, 5vh, 48px); column-gap: 24px;
+      list-style: none; align-items: center;
+    }
+    .info-logos li {
+      display: flex; justify-content: center; align-items: center;
+      height: 40px; text-align: center;
+      opacity: .85; transition: opacity .25s;
+    }
+    .info-logos li:hover { opacity: 1; }
+    .info-logos img  { max-height: 40px; max-width: 75%; object-fit: contain; }
+    /* Hanya untuk PNG transparan: logo gelap dijadikan putih */
+    .info-logos img.is-white { filter: brightness(0) invert(1); }
+    .info-logos .word { font-size: clamp(12px, 1.1vw, 16px); font-weight: 700; letter-spacing: -.02em; }
+
+    /* 7e. Kontak + gambar latar berganti */
+    .info-contact {
+      position: relative; overflow: hidden;
+      height: 100vh; height: 100svh;
+      display: flex; flex-direction: column; justify-content: flex-end;
+      padding: var(--edge);
+    }
+    .contact-bg { position: absolute; inset: 0; }
+    .contact-bg > div { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
+    .contact-bg > div.is-on { opacity: 1; }
+    .contact-bg::after  { content: ""; position: absolute; inset: 0; background: var(--info-tint); mix-blend-mode: multiply; opacity: .75; }
+    .contact-bg::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(transparent 45%, rgba(0, 0, 0, .55)); }
+    .contact-fade {               /* sambungan halus dari hitam ke gambar */
+      position: absolute; left: 0; right: 0; top: -1px; height: 55%; z-index: 1;
+      background: linear-gradient(var(--info-bg) 0%, rgba(0, 0, 0, .85) 25%, rgba(0, 0, 0, .45) 60%, transparent 100%);
+      pointer-events: none;
+    }
+    .info-contact h2,
+    .contact-foot { position: relative; z-index: 2; }
+    .info-contact h2 {
+      font-size: clamp(44px, 7.4vw, 120px); font-weight: 500; line-height: .9; letter-spacing: -.035em;
+      text-transform: uppercase; max-width: 9ch; margin-bottom: clamp(20px, 3vh, 32px);
+    }
+    .contact-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+    .contact-links { display: flex; gap: 22px; }
+    .contact-foot a, .contact-foot small { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+    .contact-foot small { font-weight: 400; opacity: .8; }
+
+
+    /* ═════════════════════════════════════════════
+       8. LAYAR KECIL & KURANGI GERAKAN
+       ═════════════════════════════════════════════ */
+    @media (max-width: 760px) {
+      .info-bio { grid-template-columns: 1fr; }
+      .info-bio-main { position: relative; height: auto; padding-top: 22vh; }
+      .info-photo { position: relative; right: auto; top: auto; width: min(100%, calc(var(--ph, 82svh) * var(--r))); margin-top: 8vh; transform: scale(.97); }
+      body[data-page="info"] .info-photo { transform: none; }
+      .info-lists { padding: 10vh 0; gap: 8vh; text-align: left; }
+      .info-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    /* HP / layar sentuh: tidak ada hover */
+    @media (hover: none) {
+      .works-label, .works-preview { display: none; }
+      .welcome-track { cursor: default; }
+      /* Area ketuk lebih besar untuk menu & filter */
+      .nav a, .works-filters button { padding: 10px 0; margin: -10px 0; }
+    }
+
+    @media (max-width: 640px) {
+      :root {
+        --edge: 16px;
+        --works-thumb-h: 96px;      /* tinggi thumbnail di HP */
+        --works-gap-x: 12px;
+        --works-gap-y: 20px;
+      }
+      .detail-head { grid-template-columns: auto 1fr auto; gap: 12px; }
+      .detail-head .title { font-size: 11px; line-height: 1.2; }
+      .welcome-caption { max-width: calc(100vw - 2 * var(--edge) - 170px); font-size: 18px; }
+      .works-bar { flex-direction: column; gap: 14px; }
+      .works-filters { flex-wrap: wrap; max-width: 62vw; gap: 10px 12px; }
+      .works-preview { display: none; }
+      .detail-frame { width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .info-headline .line > span,
+      .reveal > span { transform: none; filter: none; opacity: 1; transition: none; }
+      .info-photo { transition: none; }
+      .detail-slide { transition: opacity .3s; }
+    }
+  </style>
+</head>
+<body data-page="welcome">
+
+  <!-- ═════════════ NAVIGASI ═════════════ -->
+  <nav class="nav" aria-label="Halaman">
+    <a class="small-caps hover-line" href="#welcome" data-page="welcome">Welcome</a>
+    <a class="small-caps hover-line" href="#works" data-page="works">Works</a>
+    <a class="small-caps hover-line" href="#info" data-page="info">About</a>
+  </nav>
+
+
+  <!-- ═════════════ WELCOME ═════════════ -->
+  <div class="page page-welcome">
+    <div class="welcome-caption is-hidden" id="welcomeCaption" aria-live="polite">
+      <h1 id="welcomeTitle"></h1>
+      <p id="welcomeDesc"></p>
+    </div>
+    <div class="welcome-track" id="welcomeTrack" aria-label="Karya pilihan"></div>
+  </div>
+
+
+  <!-- ═════════════ WORKS ═════════════ -->
+  <div class="page page-works">
+    <main class="works" id="works" aria-label="Works">
+      <div class="works-grid" id="worksGrid"></div>
+    </main>
+    <div class="works-bar small-caps">
+      <a class="name js-site-name" href="#welcome"></a>
+      <div class="works-filters" id="worksFilters" role="group" aria-label="Kategori"></div>
+    </div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Ganti terang / gelap">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg>
+    </button>
+  </div>
+  <div class="works-label" id="worksLabel" aria-hidden="true"></div>
+  <div class="works-preview" id="worksPreview" aria-hidden="true"></div>
+
+
+  <!-- ═════════════ DETAIL ═════════════ -->
+  <section class="detail" id="detail" role="dialog" aria-modal="true" aria-label="Detail karya">
+    <header class="detail-head small-caps">
+      <button class="name js-site-name hover-line" id="detailName"></button>
+      <span class="title" id="detailTitle"></span>
+      <button class="close hover-line" id="detailClose">Close</button>
+    </header>
+    <div class="detail-stage" id="detailStage"></div>
+    <footer class="detail-count small-caps" id="detailCount"></footer>
+  </section>
+
+
+  <!-- ═════════════ INFO ═════════════ -->
+  <div class="page page-info info" id="info" aria-label="About">
+    <div class="info-head small-caps">
+      <a class="js-site-name hover-line" href="#welcome"></a>
+      <button class="hover-line" id="infoClose">Close</button>
+    </div>
+
+    <section class="info-bio">
+      <div class="info-bio-main">
+        <h1 class="info-headline" id="infoHeadline"></h1>
+        <div class="info-text" id="infoText"></div>
+        <figure class="info-photo" id="infoPhoto" hidden><img alt="" decoding="async"></figure>
+      </div>
+      <div class="info-lists" id="infoLists"></div>
+    </section>
+
+    <section class="info-clients" aria-labelledby="clientsTitle">
+      <h2 id="clientsTitle"></h2>
+      <p class="sub" id="clientsSub"></p>
+      <ul class="info-logos" id="clientsLogos"></ul>
+    </section>
+
+    <section class="info-contact">
+      <div class="contact-bg" id="contactBg" aria-hidden="true"></div>
+      <div class="contact-fade" aria-hidden="true"></div>
+      <h2 id="contactHead"></h2>
+      <div class="contact-foot">
+        <div class="contact-links" id="contactLinks"></div>
+        <small id="contactNote"></small>
+      </div>
+    </section>
+  </div>
+
+
+  <!--
+  ═══════════════════════════════════════════════════════════════
+  A. PENGATURAN & DATA — cukup edit bagian ini
+  ═══════════════════════════════════════════════════════════════
+  -->
+  <script>
+    // ─────────────────────────────────────────────
+    // A1. PENGATURAN UMUM
+    // ─────────────────────────────────────────────
+    const SETTINGS = {
+      name: 'Faisal Hijjaz',   // nama di header semua halaman
+
+      fotoAcak: false,         // false = hanya file asli kamu (imgUrl / images)
+                               // true  = file yang tidak ketemu diganti foto acak (picsum.photos)
+
+      hapusYangKosong: true,   // true  = karya yang filenya tidak ketemu disembunyikan
+                               // false = tetap tampil sebagai kotak warna (placeholder)
+
+      autoSlide: 60,           // kecepatan strip Welcome (piksel per detik, 0 = mati)
+      welcomeTengahHP: true,   // HP (layar ≤ 640 px): strip karya Welcome di tengah layar, bukan di bawah
+
+      videoSerentak: 3,        // Works: maksimal video di grid yang jalan bersamaan (0 = semua diam)
+      videoDurasi: [3, 6],     // Works: tiap video jalan acak 3-6 detik, lalu berhenti
+
+      urutkanAll: 'acak',      // Works > All:
+                               // 'acak'    = foto & video bercampur, warna/tone yang mirip berdampingan
+                               // 'terbaru' / 'terlama' = urut tanggal (date: '2026-09-25', atau dibaca dari nama file)
+                               // 'manual'  = sesuai urutan di data
+      acakVariasi: 3,          // Khusus 'acak': makin besar makin acak (1 = urutan warna paling rapi)
+
+      setTempat: {             // Works > All: diurutkan Outdoor dulu, lalu Indoor (tanpa tulisan)
+        Outdoor: [],           //   karya yang JUDULNYA mengandung kata ini → Outdoor, mis. ['kalpataru', 'cruising']
+        Indoor:  []            //   ... → Indoor
+      },                       // Atau isi langsung di karya: set: 'outdoor' / 'indoor' (ini yang diutamakan).
+                               // Karya tanpa set ditaruh paling akhir.
+
+      logoWarna: 'asli'        // logo klien: 'asli'  = warna asli file
+                               //             'putih' = dijadikan putih (khusus PNG transparan)
+    };
+
+
+    // ─────────────────────────────────────────────
+    // A2. WELCOME — karya di strip yang jalan sendiri
+    // { title, desc, kind, imgUrl }
+    //   kind: 'card'  = gambar besar, lebarnya mengikuti rasio file asli (default)
+    //         'objek' = gambar kecil di bawah (cocok PNG transparan)
+    //         'teks'  = blok tulisan kecil, tanpa gambar
+    //   ratio (opsional) = bentuk kotak karya. Kosong = 'auto' (ikut rasio file asli).
+    //         'auto' · 'portrait' (3:4) · 'landscape' (16:9) · 'square' (1:1) · '4:3' · '4:5'
+    //         atau "lebar:tinggi" lain ('9:16', '2:3', ...) / angka (0.8).
+    //         Selain 'auto', gambar dipotong (crop) mengikuti kotaknya.
+    //   link  (opsional) = halaman yang dibuka saat diklik
+    // ─────────────────────────────────────────────
+    const welcomeData = [
+      { title: 'SHAFCO', desc: 'Recap Video Works', ratio: 'auto', imgUrl: 'Film/Recap Works SHAFCO.mp4' },
+      { title: 'SHAFIRA', desc: 'Menswear Photo Catalogue', ratio: 'auto', imgUrl: 'Image/SHAFIRAMENSWEARX10DSC09031.jpg' },
+      { title: 'SHAFIRA "Behind The Production"', desc: 'Social Media Content', ratiod: 'auto', imgUrl: 'Film/Behind the Process SHAFIRA 25fps ver 2.mp4' },
+      { title: 'ZOYA', desc: 'Photo Campaign', ratio: 'auto', imgUrl: 'Image/ZOYAOFFICEDSC08071.jpg' },
+      { title: 'GRADUATION', desc: 'Photo Documentation', ratio: 'auto', imgUrl: 'Image/WISUDA ITB 2025 SA603573.JPG' },
+      { title: 'BOOLAO', desc: 'Photo Campaign', ratio: 'auto', imgUrl: 'Image/BOOLAO CAMPAIGN 2022 6.png' },
+      { title: 'SHAFIRA', desc: 'Video Campaign', ratio: 'auto', imgUrl: 'Film/BON VOYAGE.mp4' },
+      { title: 'LEO RICHIE X SENI KANJI', desc: 'Photo Campaign', ratio: 'auto', imgUrl: 'Image/LR X SENI KANJI 2024 6.JPG' },
+      { title: 'TRADEMARK BANDUNG 2024', desc: 'Video Event', ratio: 'auto', imgUrl: 'Film/TRADEMARK 2024 Day 3 RESIZE.mp4' },
+      { title: 'ZOYA', desc: 'Photo Catalogue', ratio: 'auto', imgUrl: 'Image/ZOYASCARFSCARFDSC01349.jpg' },
+      { title: 'SHAFIRA', desc: 'Video Event', ratio: 'auto', imgUrl: 'Film/IN2MF Fasshion Show  Short.mp4' },
+      { title: 'GRADUATION', desc: 'Photo Documentation', ratio: 'auto', imgUrl: 'Image/WISUDA ITB 2025 SA603573.JPG' },
+      { title: 'FLASH TENNIS CLUB JERSEY', desc: 'Photo Catalogue', ratio: 'auto', imgUrl: 'Image/FLASH TENNIS 2026 DSC00641.jpg' },
+      { title: 'MOCI MOTOSPORT SANTA NIGHT 2024', desc: 'Video Event', ratio: 'auto', imgUrl: 'Film/After Movie MOCI v2 RESIZE.mp4' },
+      { title: 'HEDON INC', desc: 'Photo Catalogue', ratio: 'auto', imgUrl: 'Image/HEDON INC CATALOGUE 2022 SA602564.jpg' }
+    ];
+
+
+    // ─────────────────────────────────────────────
+    // A3. WORKS — sama persis dengan format Rumah_Studio.html
+    // { title, tag, type, imgUrl, images (opsional) }
+    //   images = semua gambar satu project → satu baris di grid.
+    //   Kalau images kosong, dipakai imgUrl saja.
+    //   imgUrl boleh .gif / .jpg / .png / .webp / .mp4 / .webm
+    // ─────────────────────────────────────────────
+    // Tombol filter di Works (selain "All").
+    // Tiap tombol berisi kategori dari projectsData.
+    // Satu project juga bisa dipaksa masuk filter tertentu dengan: filter: 'Film'
+    const worksFilters = {
+      Film:  ['MOTION', '3D', 'TD_CODE', 'VIDEO'],
+      Image: ['GRAPHIC', 'PHOTO']
+    };
+    
+
+    const projectsData = {
+      MOTION: {
+        client: [
+          { title: 'DONGKER - TAKBIR TERDENGAR KEJAM', tag: 'MOTION GRAPHIC', type: 'INDEPENDENT', imgUrl: 'Image/SCARFDSC00396.jpg' },
+          { title: 'BALCONY SHOWCASE', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/BALCONY_SHOWCASE.gif' },
+          { title: 'LALAFEST 2026 TEASER', tag: 'MOTION GRAPHIC', type: 'INDEPENDENT', imgUrl: 'Motion/LALAFEST26_TEASER.gif' },
+          { title: 'MUDA SWARNA', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/MUDA_SWARNA.gif' },
+          { title: 'NBC CROWD', tag: 'MOTION GRAPHIC', type: 'INDEPENDENT', imgUrl: 'Motion/NBCCROWD.gif' },
+          { title: 'NOTBADCLUB ADS', tag: 'MOTION GRAPHIC', type: 'INDEPENDENT', imgUrl: 'Motion/NOTBADCLUB_Ads.gif' },
+          { title: 'BERNIE SINGLE PROMO', tag: 'MOTION GRAPHIC', type: 'INDEPENDENT', imgUrl: 'Motion/BERNIE_SINGLEPROMO.gif' },
+          { title: 'ARA - AMA COMPETITION', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/AMA_AMA.gif' },
+          { title: 'ARA - PENDAR 2026', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/AMA_PENDAR.gif' },
+          { title: 'WARDAH - JMFW 2026', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/WARDAH_JMFW26.gif' },
+          { title: 'SAKABUANA', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/SAKABUANA.gif' },
+          { title: 'PONDS - JFW 2026', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/PONDS_JFW26.gif' },
+          { title: 'INDONESIA MODS MAY DAY 2026', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/IMMD 26.gif' },
+          { title: 'Asia Afrika Festival 2026', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/Asia Afrika Festival 2026.gif' },
+          { title: 'MARC MODS HI FIDELITY', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/MARCHMODS.gif' },
+          { title: 'I hope this HOUSE...', tag: 'MOTION GRAPHIC', type: 'INDEPENDENT', imgUrl: 'Motion/I hope this HOUSE....gif' },
+          { title: 'MUDA - Jakarta Fashion Week 2027', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/Muda JFW2027.gif' },
+          { title: 'Fashion Force - Jakarta Fashion Week 2027', tag: 'MOTION GRAPHIC', type: 'STUDIO', imgUrl: 'Motion/Jakarta Fashion Week 2027 Fashion Force.gif' },
+          { title: 'INFUSERYHTM', tag: 'MOTION GRAPHIC', type: 'INDEPENDENT', imgUrl: 'Motion/INFUSERYHTM.gif' },
+          { title: 'COMMON SOUND', tag: 'MOTION GRAPHIC', type: 'INDEPENDENT', imgUrl: 'Motion/COMMON SOUND.gif' }
+        ],
+        personal: [
+          { title: 'MAPPING MOTIONBEAST', tag: 'HTML', type: 'INDEPENDENT', imgUrl: 'Motion/MAPPING SENDIRI.gif' }
+        ]
+      },
+      '3D': {
+        client: [
+          { title: 'DONGKER - SEDIH MEMANDANG MIMPI', tag: '3D GENERALIST', type: 'INDEPENDENT', imgUrl: '3D/DONGKER_Sedihmemandangmimpi.gif' },
+          { title: 'HONEY WORLD - STEPPIN ROLLIN', tag: '3D GENERALIST', type: 'INDEPENDENT', imgUrl: '3D/HONEY_SteppinRollin.gif' },
+          { title: 'DONGKER - LAMUNAN RINGAN DI SINGAPURA', tag: '3D GENERALIST', type: 'INDEPENDENT', imgUrl: '3D/DONGKER_Lamunanringandisingapura.gif' },
+          { title: 'When the Forest Became a Toy', tag: 'EXHIBITION', type: 'INDEPENDENT', imgUrl: '3D/When the Forest Became a Toy.gif' },
+          { title: 'Perpetual Turn', tag: 'EXHIBITION', type: 'INDEPENDENT', imgUrl: '3D/Perpetual Turn.gif' },
+          { title: 'GREEDY DUST - SAESTU EXHIBITION', tag: 'EXHIBITION', type: 'INDEPENDENT', imgUrl: '3D/GREEDY DUST_EXHIBITION SAESTU.gif' },
+          { title: 'PLASTISIN SHOWCASE', tag: '3D GENERALIST', type: 'STUDIO', imgUrl: '3D/PLASTISIN_SHOWCASE.gif' },
+          { title: 'GUMMY - CHASE', tag: '3D GENERALIST', type: 'INDEPENDENT', imgUrl: '3D/GUMMY_CHASE.gif' },
+          { title: 'HONEY WORLD', tag: '3D GENERALIST', type: 'INDEPENDENT', imgUrl: '3D/HONEY WORLD.gif' },
+          { title: 'SENANDUNG DI BATAS MIMPI', tag: '3D GENERALIST', type: 'INDEPENDENT', imgUrl: '3D/Senandung di Batas Mimpi.gif' },
+          { title: 'CASE - RINGGHILLS', tag: '3D PRINT', type: 'INDEPENDENT', imgUrl: '3D/CASE_Ringghills.jpg' },
+          { title: 'SOUNDPICK', tag: '3D GENERALIST', type: 'STUDIO', imgUrl: '3D/SOUNDPICK.gif' },
+          { title: 'OFF MAPPING 2026      ', tag: '3D GENERALIST', type: 'STUDIO', imgUrl: '3D/OFF MAPPING.gif' },
+          { title: 'JFW NATALIA KIANTORO', tag: '3D ANIMATION', type: 'STUDIO', imgUrl: '3D/NATALIA KIANTORO.gif' },
+          { title: 'OTHERSIDE STUDIO', tag: '3D ANIMATION', type: 'INDEPENDENT', imgUrl: '3D/OTHERSIDESTUDIO.gif' },
+          { title: 'BEER BINTANG - ANAMORPHIC DRINK', tag: '3D GENERALIST', type: 'STUDIO', imgUrl: '3D/BEERBINTANG_ANAMORPHIC DRINK.gif' }
+        ],
+        personal: [
+          { title: 'GEESE', tag: '3D ARTWORK', type: 'INDEPENDENT', imgUrl: '3D/GEESE_RESPONDING TO THE SONGS.gif' },
+          { title: 'ROSALíA', tag: '3D ARTWORK', type: 'INDEPENDENT', imgUrl: '3D/ROSALIA.gif' },
+          { title: 'RRAG', tag: '3D ARTWORK', type: 'INDEPENDENT', imgUrl: '3D/RRAG.gif' },
+          { title: 'PORIS', tag: '3D ARTWORK', type: 'INDEPENDENT', imgUrl: '3D/PORIS.gif' },
+          { title: 'POLITIK? 1', tag: '3D ARTWORK', type: 'INDEPENDENT', imgUrl: '3D/POLITIK 1.gif' },
+          { title: 'POLITIK? 2', tag: '3D ARTWORK', type: 'INDEPENDENT', imgUrl: '3D/POLITIK 2.gif' },
+          { title: 'CLAIRO - LOVE SONG', tag: '3D ARTWORK', type: 'INDEPENDENT', imgUrl: '3D/CLAIRO_LOVE SONG.gif' },
+          { title: 'JANNABI - DREAMS BOOKS POWER AND WALLS', tag: '3D ARTWORK', type: 'INDEPENDENT', imgUrl: '3D/JANNABI_DREAMS BOOKS POWER AND WALLS.gif' },
+          { title: 'FEAST - MEMBANGUN DAN MENGHANCURKAN', tag: '3D ARTWORK', type: 'INDEPENDENT', imgUrl: '3D/FEAST_MNM.gif' }
+        ]
+      },
+      all: {},
+
+      TD_CODE: {
+        client: [
+          { title: 'DONGKER - ACAB', tag: 'TOUCHDESIGNER', type: 'INDEPENDENT', imgUrl: 'Image/SCARFDSC00396.jpg' },
+          { title: 'Potrait of Tin*s Family', tag: 'TOUCHDESIGNER', type: 'INDEPENDENT', imgUrl: 'Td_code/Potrait of Tins Family.gif' },
+          { title: 'DONGKER - POL?', tag: 'TOUCHDESIGNER', type: 'INDEPENDENT', imgUrl: 'Td_code/DONGKER_Polri.gif' },
+          { title: 'DONGKER - FACE SWAP?', tag: 'HTML', type: 'INDEPENDENT', imgUrl: 'Td_code/DONGKER_FACE SWAP.gif' },
+          { title: 'BASICK LOGO REACTIVE', tag: 'TOUCHDESIGNER', type: 'INDEPENDENT', imgUrl: 'Td_code/BASICK_LOGOREACTIVE.gif' }
+        ],
+        personal: [
+          { title: 'FEAST - MEMBANGUN DAN MENGHANCURKAN', tag: 'TOUCHDESIGNER', type: 'INDEPENDENT', imgUrl: 'Td_code/FEAST_MEMBANGUN.gif' },
+          { title: 'Boris Acket Lights Simulation', tag: 'HTML', type: 'INDEPENDENT', imgUrl: 'Td_code/FRED_LIGHTS.gif' },
+          { title: 'WHITECHORUS', tag: 'HTML', type: 'INDEPENDENT', imgUrl: 'Td_code/WHITECHORUS_RESPON TO SONG.gif' },
+          { title: 'MELANKOLIA IN RETRO', tag: 'HTML', type: 'INDEPENDENT', imgUrl: 'Td_code/MELANKOLIAINRETRO.gif' },
+          { title: 'FEAST CHRONOGRAPHITE', tag: 'HTML', type: 'INDEPENDENT', imgUrl: 'Td_code/FEAST_Chronographite.gif' },
+          { title: 'Lomba Sihir Electronic Divison, 20 Covers', tag: 'HTML', type: 'INDEPENDENT', imgUrl: 'Td_code/Lomba Sihir Electronic Divison, 20 Covers.gif' },
+          { title: 'Jakarta 1 Week', tag: 'HTML', type: 'INDEPENDENT', imgUrl: 'Td_code/JAKARTA1WEEK.gif' }
+        ]
+      },
+      VIDEO: {
+        client: [
+          { title: 'SHAFIRA "Behind The Production" ', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Behind the Process SHAFIRA 25fps ver 2.mp4' },
+          { title: 'UGC CONTENT ZOYA SEPTEMBER 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/25 September 2026 ZOYA UGC V1.mp4' },
+          { title: 'UGC CONTENT ZOYA SEPTEMBER 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/25 September 2026 ZOYA UGC V8.mp4' },
+          { title: 'UGC CONTENT ZOYA SEPTEMBER 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/23 September 2026 ZOYA UGC V1.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/29 Juni 2026 KALPATARU SHAFIRA NIUSHA YAMNA V10.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/19 Mei 2026 BURNSWICK SHAFIRA C COLLECTION V19.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/19 Mei 2026 BURNSWICK SHAFIRA FIERTE D V15.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/19 Mei 2026 BURNSWICK SHAFIRA HARRA V2.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/10 April 2026 HALLA SHAFIRA NIUSHA V6.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/24 25 Youre At SHAFIRA V4 NOREEN ALL COLOR Ver2.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/24 25 Youre At SHAFIRA V7 NIOMY BL LP  M BLUE.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/24 25 Youre At SHAFIRA x RABBIT HABIT.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/20 Febuari 2026 GH Universal V5 QUIVIERRA BLOUSE.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/20 Febuari 2026 GH Universal V1 NEVIRA BLOUSE.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/16 FEBUARI 2026 HALLA V6 PRIMROSE & PEONY.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/10 Febuari 2026 BRUNSWICK V8 ZYTTA BL & CEZIA.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/10 Febuari 2026 BRUNSWICK V13 SYMPHONY D & SAFIYYA PEONY.mp4' },
+          { title: 'PROMO CONTENT ZOYA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/PROMO DESEMBER 25 V3 Offline.mp4' },
+          { title: 'WEDDING MILA & ALAM 2025', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/ALAM MILA 2025 RESIZE.mp4' },
+          { title: 'GAHTERING ZOYA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Recap Mitra Summit 2025 FINAL.mp4' },
+          { title: '20th ZOYA', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/20th Zoya V2.mp4' },
+          { title: 'VIDEO CATALOGUE SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Garvie Menswear FINAL.mp4' },
+          { title: 'RAYA COLLECTION SHAFIRA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Sarimbit Hitam.mp4' },
+          { title: 'RAYA COLLECTION SHAFIRA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Sarimbit Putih.mp4' },
+          { title: 'RAYA COLLECTION ZOYA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Segara Collection TEASER 2.mp4' },
+          { title: 'RAYA COLLECTION SHAFIRA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Palette Collection draft2.mp4' },
+          { title: 'CATALOGUE SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Darrel Menswear.mp4' },
+          { title: 'CATALOGUE SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Damara Scarf.mp4' },
+          { title: 'CATALOGUE SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Audrey Outer.mp4' },
+          { title: 'TEASER NEW COLLECTION ZOYA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/ZOYA - Teaser TUTUWUHAN 3 FOOTAGE RESIZE.mp4' },
+          { title: 'FASHION SHOW SHAFIRA 2024', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Fashion Show BSI 20 Juni 2024.mp4' },
+          { title: 'CAMPAIGN SHAFIRA 2024', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Campaign Basic FINAL.mp4' },
+          { title: 'FASHION SHOW SHAFIRA 2024', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/IN2MF Fasshion Show  Short.mp4' },
+          { title: 'NEW COLLECTION SHAFIRA 2024', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/BLOOMERY.mp4' },
+          { title: 'NEW COLLECTION SHAFIRA 2024', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/BON VOYAGE.mp4' },
+          { title: 'TEASER NEW COLLECTION SHAFIRA 2024', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/Brenda Set Teaser v3.mp4' },
+          { title: 'MOVEJUICE - VAPEFEST 2025 DAY 1', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/MOVEJUICE VAPEFEST 2025Day 1 RESIZE.mp4' },
+          { title: 'MOVEJUICE - VAPEFEST 2025 DAY 2', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/MOVEJUICE VAPEFEST 2025Day 2 RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/AMEENA CATALOGUE 2025Rahma Art A V2 RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/AMEENA CATALOGUE 2025Rahma Art B Transisi V2 RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/AMEENA CATALOGUE 2025Rahma Art B V2 RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/AMEENA CATALOGUE 2025Rahma Art C V2 RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/AMEENA CATALOGUE 2025Sisil Art A V2 RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/AMEENA CATALOGUE 2025Sisil Art B V2 RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/AMEENA CATALOGUE 2025Sisil Art C V2 RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/AMEENA CATALOGUE 2025Sisil Art D V2 RESIZE.mp4' },
+          { title: 'MOCI MOTOSPORT - SANTA NIGHT 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/After Movie MOCI v2 RESIZE.mp4' },
+          { title: 'MOCI MOTOSPORT - SANTA NIGHT 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/Santa Night v2 - reels RESIZE.mp4' },
+          { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'FFilm/BPOM AERIAL.mp4' },
+          { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/BPOM 1.mp4' },
+          { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/BPOM 2.mp4' },
+          { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/BPOM 3.mp4' },
+          { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/BPOM 4.mp4' },
+          { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/BPOM 5.mp4' },
+          { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/BPOM 6.mp4' },
+          { title: 'ENGAGMENT ALIYSSA & RIZKI 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/NEW Ver Engagement 14 November 2024 Aliyssa & Rizki RESIZE.mp4' },
+          { title: 'RECAP VIDEO - TRADEMARK BANDUNG 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/TRADEMARK 2024 Day 1 RESIZE.mp4' },
+          { title: 'RECAP VIDEO - TRADEMARK BANDUNG 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/TRADEMARK 2024 Day 2 RESIZE.mp4' },
+          { title: 'RECAP VIDEO - TRADEMARK BANDUNG 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/TRADEMARK 2024 Day 3 RESIZE.mp4' },
+          { title: 'RECAP VIDEO - TRADEMARK BANDUNG 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/Recap Trademark Market Bandung 2024 RESIZE.mp4' },
+          { title: 'PRODUCT MOTION - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/eBright 2022 - 2023 JL01 1 1 final RESIZE.mp4' },
+          { title: 'PRODUCT KNOWLADGE - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'Film/eBright 2022 - 2023 L005 Final RESIZE.mp4' },
+          { title: 'PROMO CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/eBright 2022 - 2023 AS 36 4 RESIZE.mp4' },
+          { title: 'PROMO CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/eBright 2022 - 2023 12.12 YouTube 2 RESIZE.mp4' },
+          { title: 'PROMO CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/eBright 2022 - 2023 12.12 YouTube RESIZE.mp4' },
+          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/eBright 2022 - 2023 ADS Ramadhan Final RESIZE.mp4' },
+          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/eBright 2022 - 2023 ADS Idul Fitri Final 2 RESIZE.mp4' },
+          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/eBright 2022 - 2023 Dewy ADS 3 RESIZE.mp4' },
+          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/eBright 2022 - 2023 Inflamed NEW RESIZE.mp4' },
+          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/eBright 2022 - 2023 Teaser ADS Ramadhan Final RESIZE.mp4' },
+          { title: 'WEDDING DINDA & MR LIN 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/Dinda & Mr Lin RESIZE.mp4' },
+          { title: 'PRE WEDDING DINDA & MR LIN 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/Pra Wedding Dinda & Lin Ping Hsun RESIZE.mp4' },
+          { title: 'WEDDING NADILLA & ARIP 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/Nadilla & Arip IG RESIZE.mp4' },
+          { title: 'BIRTHDAY KAZA 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/Kaza Birthday RESIZE.mp4' },
+          { title: 'WEDDING LYDIA & HERU 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/Lydia & Heru IG RESIZE.mp4' },
+          { title: 'WEDDING RIANI & MEGA 2021', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/1 Menit Wedding RESIZE.mp4' },
+          { title: 'ENGAGEMENT INTAN & WILLY 2021', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/1 Min Engagement RESIZE.mp4' },
+          { title: 'GRADUATION MIA 2021', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/Reels Mia Final 2 RESIZE.mp4' },
+          { title: 'GRADUATION MIKHAEL 2021', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/Reels Mikhael 30 RESIZE.mp4' },
+          { title: 'AST CAM SHORT MOVIE "CERMIN" 2021', tag: 'FILM PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/Trailer Cermin RESIZE.mp4' },
+          { title: 'DP SHORT MOVIE "HAMDI OEMAR" 2021', tag: 'FILM PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/Trailer Cut Hamdi Oemar RESIZE.mp4' },
+          { title: 'TEASER BOOLAO 2021', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/Boolao RESIZE.mp4' },
+          { title: 'EVENT TELUSUR APP X ICHAD 2020', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/Telusur x Ichad Final RESIZE.mp4' },
+          { title: 'EVENT TELUSUR APP X GRAB 2020', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/Telusur Grab Wheels Morning Ride RESIZE.mp4' },
+          { title: 'CSR TAMAN BACA KEMBANG BURUAN 2020', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/Taman Baca Kembang Buruan RESIZE.mp4' },
+          { title: 'LITTLE VOCATION 2020', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/Little Vocation RESIZE.mp4' },
+          { title: 'DP SHORT MOVIE "SONO" 2020', tag: 'FILM PRODUCTION', type: 'FREELANCE', imgUrl: 'Film/Teaser SONO RESIZE.mp4' },
+          { title: 'PRA WEDDING INDAH & DZIKRI 2019', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/2019 Dzikri & Indah Prewed RESIZE.mp4' },
+          { title: 'PRA WEDDING ANDRIANY & FIRHAT 2018', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'Film/Firhat & Andriany 2018 RESIZE.mp4' }
+
+        ],
+        personal: []
+      },
+      PHOTO: {
+        client: [
+          { title: 'CATALOGUE SHAFIRA MENSWEAR 2026', tag: 'CATALOGUE', type: '2026',
+            imgUrl: "Image/SHAFIRABATIKDSC08890.jpg",
+            images: ["Image/SHAFIRABATIKDSC08890.jpg",
+               "Image/SHAFIRABATIKDSC08895.jpg",
+               "Image/SHAFIRABATIKDSC08896.jpg",
+               "Image/SHAFIRABATIKDSC08899.jpg",
+               "Image/SHAFIRABATIKDSC08907.jpg"] },
+          { title: 'CATALOGUE SHAFIRA MENSWEAR 2026', tag: 'CATALOGUE', type: '2026',
+            imgUrl: "Image/SHAFIRABATIK2DSC08841.jpg",
+            images: ["Image/SHAFIRABATIK2DSC08841.jpg",
+               "Image/SHAFIRABATIK2DSC08843.jpg",
+               "Image/SHAFIRABATIK2DSC08850.jpg",
+               "Image/SHAFIRABATIK2DSC08854.jpg",
+               "Image/SHAFIRABATIK2DSC08859.jpg",
+               "Image/SHAFIRABATIK2DSC08870.jpg"] },
+          { title: 'CATALOGUE SHAFIRA MENSWEAR 2026', tag: 'CATALOGUE', type: '2026',
+            imgUrl: "Image/SHAFIRAMENSWEARX10DSC08713.jpg",
+            images: ["Image/SHAFIRAMENSWEARX10DSC08713.jpg",
+               "Image/SHAFIRAMENSWEARX10DSC08630.jpg",
+               "Image/SHAFIRAMENSWEARX10DSC09031.jpg",
+               "Image/SHAFIRAMENSWEARX10DSC09298-3.jpg",
+               "Image/SHAFIRAMENSWEARX10DSC09457.jpg",
+               "Image/SHAFIRAMENSWEARX10DSC09479.jpg",
+               "Image/SHAFIRAMENSWEARX10DSC09590.jpg",
+               "Image/SHAFIRAMENSWEARX10DSC09869.jpg",
+               "Image/SHAFIRAMENSWEARX10DSC09918.jpg",
+               "Image/SHAFIRAMENSWEARX10DSC09999.jpg"] },
+          { title: 'CATALOGUE SHAFIRA SARIMBIT COLLECTION 2026', tag: 'CATALOGUE', type: '2026',
+            imgUrl: "Image/SHAFIRASARIMBITDSC04500.jpg",
+            images: ["Image/SHAFIRASARIMBITDSC04500.jpg",
+               "Image/SHAFIRASARIMBITDSC04636.jpg",
+               "Image/SHAFIRASARIMBITDSC04688.jpg",
+               "Image/SHAFIRASARIMBITDSC04814.jpg",
+               "Image/SHAFIRASARIMBITDSC04922.jpg",
+               "Image/SHAFIRASARIMBITDSC05481.jpg",
+               "Image/SHAFIRASARIMBITDSC05523.jpg",
+               "Image/SHAFIRASARIMBITDSC05653.jpg",
+              "Image/GH1.jpg"] },
+          { title: 'CAMPAIGN ZOYA OFFICE WEAR 2026', tag: 'CATALOGUE', type: '2026',
+            imgUrl: "Image/ZOYAOFFICEDSC07363.jpg",
+            images: ["Image/ZOYAOFFICEDSC07363.jpg",
+               "Image/ZOYAOFFICEDSC07369.jpg",
+               "Image/ZOYAOFFICEDSC07377.jpg",
+               "Image/ZOYAOFFICEDSC07412.jpg",
+               "Image/ZOYAOFFICEDSC07501.jpg",
+               "Image/ZOYAOFFICEDSC07510.jpg",
+               "Image/ZOYAOFFICEDSC07617.jpg",
+               "Image/ZOYAOFFICEDSC07626.jpg",
+               "Image/ZOYAOFFICEDSC07659.jpg",
+               "Image/ZOYAOFFICEDSC07728.jpg",
+               "Image/ZOYAOFFICEDSC07839.jpg",
+               "Image/ZOYAOFFICEDSC07884.jpg",
+               "Image/ZOYAOFFICEDSC07931.jpg",
+               "Image/ZOYAOFFICEDSC08039.jpg",
+               "Image/ZOYAOFFICEDSC08047.jpg",
+               "Image/ZOYAOFFICEDSC08064.jpg",
+               "Image/ZOYAOFFICEDSC08071.jpg",
+               "Image/ZOYAOFFICEDSC08095.jpg",
+               "Image/ZOYAOFFICEDSC08107.jpg"] },
+          { title: 'NEW ARTICLE SHAFIRA & ZOYA SCRAVES AND PASHMINA 2026', tag: 'CATALOGUE', type: '2026',
+            imgUrl: "Image/ZOYASCARFSCARFDSC00396.jpg",
+            images: ["Image/ZOYASCARFSCARFDSC00396.jpg",
+               "Image/ZOYASCARFSCARFDSC00453.jpg",
+               "Image/ZOYASCARFSCARFDSC00615.jpg",
+               "Image/ZOYASCARFSCARFDSC00651.jpg",
+               "Image/ZOYASCARFSCARFDSC00768.jpg",
+               "Image/ZOYASCARFSCARFDSC00888.jpg",
+               "Image/ZOYASCARFSCARFDSC01349.jpg",] },
+          { title: 'FLASH TENNIS CLUB JERSEY 2026', tag: 'CATALOGUE', type: '2026',
+            imgUrl: "Image/FLASH TENNIS 2026 1.jpg",
+            images: ["Image/FLASH TENNIS 2026 1.jpg",
+               "Image/FLASH TENNIS 2026 DSC00613.jpg",
+               "Image/FLASH TENNIS 2026 DSC00395.jpg",
+               "Image/FLASH TENNIS 2026 DSC00595.jpg",
+               "Image/FLASH TENNIS 2026 DSC00641.jpg",
+               "Image/FLASH TENNIS 2026 DSC00648.jpg",
+               "Image/FLASH TENNIS 2026 DSC00679.jpg",
+               "Image/FLASH TENNIS 2026 DSC00729.jpg",
+               "Image/FLASH TENNIS 2026 DSC00745.jpg",
+               "Image/FLASH TENNIS 2026 DSC00497.jpg",
+               "Image/FLASH TENNIS 2026 DSC00824.jpg",
+               "Image/FLASH TENNIS 2026 DSC01112.jpg",
+               "Image/FLASH TENNIS 2026 DSC01194.jpg",
+               "Image/FLASH TENNIS 2026 DSC00661.jpg",
+               "Image/FLASH TENNIS 2026 DSC00672.jpg",
+               "Image/FLASH TENNIS 2026 DSC01163.jpg",
+               "Image/FLASH TENNIS 2026 DSC01168.jpg"] },
+          { title: 'GRADUATION 2025', tag: 'DOCUMENTATION', type: '2025',
+            imgUrl: "Image/WISUDA ITB 2025 SA603493.JPG",
+            images: ["Image/WISUDA ITB 2025 SA603493.JPG",
+               "Image/WISUDA ITB 2025 SA603513.JPG",
+               "Image/WISUDA ITB 2025 SA603601.JPG",
+               "Image/WISUDA ITB 2025 SA603584.JPG",
+               "Image/WISUDA ITB 2025 SA603522.JPG",
+               "Image/WISUDA ITB 2025 SA603669.JPG",
+               "Image/WISUDA ITB 2025 SA603573.JPG",] },
+          { title: 'GRADUATION 2024', tag: 'DOCUMENTATION', type: '2024',
+            imgUrl: "Image/WISUDA UNPAR 2024 SA602155.jpg",
+            images: ["Image/WISUDA UNPAR 2024 SA602155.jpg",
+               "Image/WISUDA UNPAR 2024 SA602162.jpg",
+               "Image/WISUDA UNPAR 2024 SA602309.jpg",
+               "Image/WISUDA UNPAR 2024 SA602322.jpg",
+               "Image/WISUDA UNPAR 2024 SA602242.jpg",] },
+          { title: 'ENGAGEMENT DESY & IRWAN 2024', tag: 'DOCUMENTATION', type: '2024',
+            imgUrl: "Image/ENGAGEMENT 2024 SA601508.jpg",
+            images: ["Image/ENGAGEMENT 2024 SA601508.jpg",
+               "Image/ENGAGEMENT 2024 SA601494.jpg",
+               "Image/ENGAGEMENT 2024 SA601452.jpg",
+               "Image/ENGAGEMENT 2024 SA601445.jpg",
+               "Image/ENGAGEMENT 2024 SA601423.jpg",
+               "Image/ENGAGEMENT 2024 SA601387.jpg",
+               "Image/ENGAGEMENT 2024 SA601307.jpg",
+               "Image/ENGAGEMENT 2024 SA601350.jpg",
+               "Image/ENGAGEMENT 2024 SA601254.jpg",
+               "Image/ENGAGEMENT 2024 SA601409.jpg"] },
+          { title: 'LEO RICHIE X SENI KANJI 2024', tag: 'CATALOGUE', type: '2024',
+            imgUrl: "Image/LR X SENI KANJI 2024 27.jpg",
+            images: ["Image/LR X SENI KANJI 2024 27.jpg",
+               "Image/LR X SENI KANJI 2024 3.JPG",
+               "Image/LR X SENI KANJI 2024 24.jpg",
+               "Image/LR X SENI KANJI 2024 30.jpg",
+               "Image/LR X SENI KANJI 2024 29.jpg",
+               "Image/LR X SENI KANJI 2024 6.JPG",
+               "Image/LR X SENI KANJI 2024 2.JPG",
+               "Image/LR X SENI KANJI 2024 26.jpg",
+               "Image/LR X SENI KANJI 2024 25.jpg",
+               "Image/LR X SENI KANJI 2024 20.JPG",
+               "Image/LR X SENI KANJI 2024 10.JPG"] },
+          { title: 'GRADUATION 2023', tag: 'DOCUMENTATION', type: '2023',
+            imgUrl: "Image/WISUDA 2023 SA604270.jpg",
+            images: ["Image/WISUDA 2023 SA604270.jpg",
+               "Image/WISUDA 2023 SA604172.jpg",
+               "Image/WISUDA 2023 SA604242.jpg",
+               "Image/WISUDA 2023 SA604332.jpg",
+               "Image/WISUDA 2023 SA604420.jpg",
+               "Image/WISUDA 2023 SA604323.jpg"] },
+          { title: 'GRADUATION 2022', tag: 'DOCUMENTATION', type: '2022',
+            imgUrl: "Image/WISUDA 2022  SA600115-3E.jpg",
+            images: ["Image/WISUDA 2022  SA600115-3E.jpg",
+               "Image/WISUDA 2022  SA600101-3.jpg",
+               "Image/WISUDA 2022  SA600131-3.jpg",
+               "Image/WISUDA 2022  SA600139-3.jpg",
+               "Image/WISUDA 2022  SA600248.jpg",
+               "Image/WISUDA 2022  SA600252.jpg",
+               "Image/WISUDA 2022  SA600456.jpg"] },
+          { title: 'CAMPAIGN BOOLAO 2022', tag: 'CATALOGUE', type: '2022',
+            imgUrl: "Image/BOOLAO CAMPAIGN 2022  SA607490.jpg",
+            images: ["Image/BOOLAO CAMPAIGN 2022  SA607490.jpg",
+               "Image/BOOLAO CAMPAIGN 2022  SA607427.jpg",
+               "Image/BOOLAO CAMPAIGN 2022  SA607457.jpg",
+               "Image/BOOLAO CAMPAIGN 2022  SA607459.jpg",
+               "Image/BOOLAO CAMPAIGN 2022  SA607351.jpg",] },
+          { title: 'CAMPAIGN BOOLAO 2022', tag: 'CATALOGUE', type: '2022',
+            imgUrl: "Image/BOOLAO CAMPAIGN 2022 8.png",
+            images: ["Image/BOOLAO CAMPAIGN 2022 8.png",
+               "Image/BOOLAO CAMPAIGN 2022 9.png",
+               "Image/BOOLAO CAMPAIGN 2022 7.png",
+               "Image/BOOLAO CAMPAIGN 2022 6.png",
+               "Image/BOOLAO CAMPAIGN 2022 5.png",
+               "Image/BOOLAO CAMPAIGN 2022 4.png"] },
+          { title: 'CATALOGUE MOOFEAT 2022', tag: 'CATALOGUE', type: '2022',
+            imgUrl: "Image/MOOFEAT CATALOGUE 2022 SA602996.jpg",
+            images: ["Image/MOOFEAT CATALOGUE 2022 SA602996.jpg",
+               "Image/MOOFEAT CATALOGUE 2022 SA602993.jpg",
+               "Image/MOOFEAT CATALOGUE 2022 SA603260.jpg",
+               "Image/MOOFEAT CATALOGUE 2022 SA603379.jpgg",
+               "Image/MOOFEAT CATALOGUE 2022 SA603367.jpg",
+               "Image/MOOFEAT CATALOGUE 2022 SA603352.jpg",
+               "Image/MOOFEAT CATALOGUE 2022 SA603421.jpg,"] },
+          { title: 'CATALOGUE HEDON.INC 2022', tag: 'CATALOGUE', type: '2022',
+            imgUrl: "Image/HEDON INC CATALOGUE 2022 SA602517.jpg",
+            images: ["Image/HEDON INC CATALOGUE 2022 SA602517.jpg",
+               "Image/HEDON INC CATALOGUE 2022 SA602524.jpg",
+               "Image/HEDON INC CATALOGUE 2022 SA602904.jpg",
+               "Image/HEDON INC CATALOGUE 2022 SA602661.jpg",
+               "Image/HEDON INC CATALOGUE 2022 SA602564.jpg",] },
+          { title: 'BTS MUSIC VIDEO THE PANTURAS 2021', tag: 'VIDEO PRODUCTION', type: '2021',
+            imgUrl: "IImage/BTS THE PANTURAS 2021SA601044.jpg",
+            images: ["Image/BTS THE PANTURAS 2021SA601044.jpg",
+               "Image/BTS THE PANTURAS 2021SA601060.jpg",
+               "Image/BTS THE PANTURAS 2021SA601059.jpgg",
+               "Image/BTS THE PANTURAS 2021SA601064.jpg",
+               "Image/BTS THE PANTURAS 2021SA601071.jpg",
+               "Image/BTS THE PANTURAS 2021SA601075.jpg",
+               "Image/BTS THE PANTURAS 2021SA601079.jpg",
+               "Image/BTS THE PANTURAS 2021SA601090.jpg"] }
+        ],
+        personal: []
+      }
+    };
+
+
+    // ─────────────────────────────────────────────
+    // A4. ORANG — tim & kolaborator (dari Rumah_Studio.html)
+    // ─────────────────────────────────────────────
+    const directorsData = [ ];
+
+    const collaboratorsData = [
+      { name: 'ZOYA', bg: 'Image/SCARFDSC00396.jpg' },
+      { name: 'Honey World', bg: 'Client/Honey World.jpg' },
+      { name: 'Pendarra', bg: 'Client/Pendarra.jpg' },
+      { name: 'Plastisin', bg: 'Client/Plastisin.jpg' },
+      { name: 'The Couch Club', bg: 'Client/The Couch Club.jpg' },
+      { name: 'MIRISY', bg: 'Client/MIRISY.jpg' },
+      { name: 'Bernie', bg: 'Client/Bernie.jpg' },
+      { name: 'Gummy', bg: 'Client/Gummy.jpg' },
+      { name: 'LILOLILO', bg: 'Client/LILOLILO.jpg' },
+      { name: 'Jakarta Fashion Week', bg: 'Client/Jakarta Fashion Week.jpg' },
+      { name: 'MOTIONBEAST', bg: 'Client/MOTIONBEAST.jpg' },
+      { name: 'Greedy Dust', bg: 'Client/Greedy Dust.jpg' },
+      { name: 'Shreya', bg: 'Client/Shreya.jpg' },
+      { name: 'Saint Club', bg: 'Client/Saint Club.jpg' },
+      { name: 'Crowdhead', bg: 'Client/Crowdhead.jpg' },
+      { name: 'SN Records', bg: 'Client/SN Records.jpg' },
+      { name: 'NOTBADCLUB', bg: 'Client/NOTBADCLUB.jpg' },
+      { name: 'Movejuice', bg: 'Client/Movejuice.jpg' },
+      { name: 'Cruising', bg: 'Client/Cruising.jpg' },
+      { name: 'Hatursukma', bg: 'Client/Hatursukma.jpg' },
+      { name: 'Endgame', bg: 'Client/Endgame.jpg' },
+      { name: 'Seraya Group', bg: 'Client/Seraya Group.jpg' },
+      { name: 'Beer Bintang', bg: 'Client/Beer Bintang.jpg' },
+      { name: 'Wardah', bg: 'Client/Wardah.jpg' },
+      { name: 'Deesis', bg: 'Client/Deesis.jpg' },
+      { name: 'Muda', bg: 'Client/Muda.jpg' },
+      { name: 'NATALIA KIANTORO', bg: 'Client/NATALIA KIANTORO.jpg' },
+      { name: 'PONDS', bg: 'Client/PONDS.jpg' },
+      { name: 'BEAT BOYS', bg: 'Client/BEAT BOYS.jpg' },
+    ];
+
+
+    // ─────────────────────────────────────────────
+    // A5. INFO — bio, daftar, klien, kontak
+    // ─────────────────────────────────────────────
+    const infoData = {
+      headline: ['Faisal', 'Hijjaz'],           // judul besar, satu item = satu baris
+
+      bio: [
+        'My name is Faisal Hijjaz Hidayat, a creative professional with 5+ years of experience in video editing, videography, and photography.',
+        'With a Film & TV background from ISBI Bandung, I combine technical expertise and visual storytelling to produce compelling content'
+      ],
+
+      photo: 'Image/IMG_1247.jpg_573d8e4f_2K copy.jpg',          // foto di tengah halaman About (kosongkan '' kalau tidak mau)
+      photoRatio: 'auto',                      // 'auto' = ikut rasio file · 'portrait' (3:4) · '4:3' · 'square' · atau '5:7', dst.
+      photoMax: [54, 82],                      // ukuran foto paling besar: [lebar % layar, tinggi % layar]
+
+      // Kolom kanan (ikut scroll). Daftar dari directorsData ditambahkan otomatis di akhir.
+      lists: [
+        { title: 'Skill', items: ['Videography', 'Video Editing', 'Color Grading', 'Photography', 'Photo Editing'] },
+        { title: 'Tools',    items: ['Adobe Premiere', 'Capcut', 'Adobe Lightroom', 'Adobe Photoshop', 'DaVinci Resolve'] }
+      ],
+      peopleTitle: 'Kolaborator',               // judul daftar dari directorsData
+
+      clientsTitle: 'Client',
+      clientsSub: 'Brands & Artists I’ve Worked With',
+
+      // Klien: { name, logo, warna (opsional) }
+      //   logo diisi  → logo tampil
+      //   logo kosong → nama ditulis sebagai teks
+      //   warna: 'asli' / 'putih' → menimpa SETTINGS.logoWarna untuk klien ini
+      //   Kalau daftar ini kosong [], nama diambil dari collaboratorsData.
+      clients: [
+        { name: 'The Panturas', logo: '' },
+        { name: 'Cooking Days Kitchen', logo: '' },
+        { name: 'BOOLAO', logo: '' },
+        { name: 'Telurus.app', logo: '' },
+        { name: 'Moofeat Footwear', logo: '' },
+        { name: 'Hedon.inc', logo: '' },
+        { name: 'eBright Skin', logo: '' },
+        { name: 'Studio Miska', logo: '' },
+        { name: 'Ameena Voguish Hijab', logo: '' },
+        { name: 'PPOMN BPOM', logo: '' },
+        { name: 'MOCI Motosport', logo: '' },
+        { name: 'Movejuice', logo: '' },
+        { name: 'Maxdrama.id', logo: '' },
+        { name: 'Trademark Market', logo: '' },
+        { name: 'SHAFIRA', logo: '' },
+        { name: 'ZOYA', logo: '' },
+        { name: 'Flash Tennis Club', logo: '' }
+      ],
+
+      contactHead: 'Let’s collaborate',
+      contactNote: '© 2026 Faisal Hijjaz',
+      links: [
+        { label: 'Email',     url: 'faisalhijjaz@gmail.com' },
+        { label: 'Instagram', url: 'https://www.instagram.com/faisalhijjaz/' },
+        { label: 'LinkedIn',  url: 'https://www.linkedin.com/in/faisalhijjazhidayat' }
+      ],
+
+      // Gambar latar bagian kontak (berganti tiap 3 detik).
+      // Kosongkan [] untuk pakai gambar dari Works.
+      contactMedia: [ "Film/Behind the Process SHAFIRA 25fps ver 2.mp4" ]
+    };
+  </script>
+
+
+  <!--
+  ═══════════════════════════════════════════════════════════════
+  B. LOGIKA — tidak perlu diubah
+  ═══════════════════════════════════════════════════════════════
+  -->
+  <script>
+    // ═════════════════════════════════════════════
+    // B1. HELPER
+    // ═════════════════════════════════════════════
+    const $  = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const mod = (a, n) => ((a % n) + n) % n;
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // Angka "acak" yang selalu sama untuk teks yang sama
+    function hash(str) {
+      let h = 0;
+      for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) | 0;
+      return Math.abs(h);
+    }
+
+    // Halaman yang sedang aktif: 'welcome' | 'works' | 'info'
+    const state = { page: 'welcome', detailOpen: false };
+
+
+    // ═════════════════════════════════════════════
+    // B2. GAMBAR & PLACEHOLDER (rumus sama dengan Rumah_Studio.html)
+    // ═════════════════════════════════════════════
+    const PALETTE = [
+      ['#5a3a2a', '#2a1d17', '#c9b49a', '#7d2a22'], ['#e9e4da', '#a8b3b8', '#3b4a55', '#d6c3a8'],
+      ['#1f3440', '#6f8d96', '#d2d8d3', '#0e1a20'], ['#170f0e', '#8b1e1e', '#e3d6c6', '#3a2a27'],
+      ['#f0c9c4', '#d9837b', '#fff3e8', '#7c4a52'], ['#2b3a1d', '#e0c04f', '#f5efe0', '#5f7a35'],
+      ['#8e1d1d', '#2a1212', '#f0d4a8', '#c4462e'], ['#c7d3db', '#7d8e9a', '#f4f1ec', '#3d4c57']
+    ];
+
+    function placeholder(seed) {
+      const [a, b, c, d] = PALETTE[hash(seed) % PALETTE.length];
+      const bg = `radial-gradient(40% 55% at 22% 40%, ${a}, transparent 70%),
+        radial-gradient(35% 45% at 70% 62%, ${d}, transparent 70%),
+        radial-gradient(30% 30% at 82% 18%, ${c}, transparent 70%),
+        linear-gradient(120deg, ${b}, ${a} 55%, ${b})`;
+      return `<div class="ph" style="background:${bg}"></div>`;
+    }
+
+    // Buat <img> atau <video> dari path.
+    //   fit      = 'cover' / 'contain'
+    //   fallback = gambar cadangan kalau file tidak ketemu (misalnya foto acak)
+    function media(url, seed, fit = 'cover', lazy = false, fallback = '', still = false) {
+      if (!url) return fallback ? media(fallback, seed, fit, lazy, '', still) : placeholder(seed);
+      const src  = /^https?:/i.test(url) ? esc(url) : esc(encodeURI(url));
+      const data = `data-seed="${esc(seed)}" data-fit="${fit}"${fallback ? ` data-fallback="${esc(fallback)}"` : ''}`;
+      if (/\.(mp4|webm|mov)$/i.test(url)) {
+        // still = true (grid Works): tidak autoplay; file diunduh nanti lewat data-src
+        if (still) return `<video class="${fit}" data-src="${src}" ${data} muted loop playsinline preload="metadata"></video>`;
+        return `<video class="${fit}" src="${src}" ${data} autoplay muted loop playsinline></video>`;
+      }
+      return `<img class="${fit}" src="${src}" alt="" draggable="false" ${data}${lazy ? ' loading="lazy"' : ''}>`;
+    }
+
+    // File gagal dimuat → coba cadangan → kalau tetap gagal:
+    //   hapusYangKosong = true  → karyanya disembunyikan
+    //   hapusYangKosong = false → placeholder warna
+    addEventListener('error', e => {
+      const el = e.target;
+      if (!el.dataset || !el.dataset.seed) return;
+      const { seed, fit, fallback } = el.dataset;
+      if (fallback) { el.outerHTML = media(fallback, seed, fit); return; }
+      if (SETTINGS.hapusYangKosong && hideMissing(el)) return;
+      el.outerHTML = placeholder(seed);
+    }, true);
+
+    // Sembunyikan karya yang filenya tidak ada. true = berhasil disembunyikan.
+    function hideMissing(el) {
+      const thumb = el.closest('.works-thumb');
+      if (thumb) { Works.markMissing(+thumb.dataset.id); thumb.remove(); return true; }
+
+      const item = el.closest('.welcome-item');
+      if (item) { Welcome.markMissing(item); return true; }
+
+      const layer = el.closest('.contact-bg > div');
+      if (layer) {
+        const wasOn = layer.classList.contains('is-on');
+        const next = layer.nextElementSibling || layer.parentElement.firstElementChild;
+        layer.remove();
+        if (wasOn && next && next !== layer) next.classList.add('is-on');
+        return true;
+      }
+      return false;   // Detail / preview → placeholder saja
+    }
+
+    // Foto acak dari picsum.photos (seed = judul, jadi selalu sama)
+    function randomPhoto(seed, w, h) {
+      return `https://picsum.photos/seed/${encodeURIComponent(seed)}/${Math.round(w)}/${Math.round(h)}`;
+    }
+
+
+    // ═════════════════════════════════════════════
+    // B3. WELCOME — strip karya
+    // ═════════════════════════════════════════════
+    const Welcome = (() => {
+      const track   = $('#welcomeTrack');
+      const caption = $('#welcomeCaption');
+      const titleEl = $('#welcomeTitle');
+      const descEl  = $('#welcomeDesc');
+
+      let items = [];          // { el, data, x, w, shownW }
+      let loopLength = 0;      // panjang satu putaran strip
+      let target = 0;          // posisi tujuan scroll
+      let current = 0;         // posisi sekarang (mengejar target)
+      let speed = 0;           // kecepatan slide otomatis saat ini
+      let pointer = null;      // posisi kursor
+      let hovering = false;    // kursor di atas karya?
+      let drag = null;         // data saat sedang digeser
+
+      // ── Rasio asli file (lebar / tinggi), dibaca sekali di awal ──
+      const naturalRatio = {};
+      // Pilihan rasio: 'auto' (ikut file), 'portrait', 'landscape', 'square', '4:3', '4:5',
+      // atau "lebar:tinggi" lain ('16:9', '9:16', ...) / angka (1.5).
+      const RATIO_PRESETS = { portrait: 3 / 4, landscape: 16 / 9, square: 1, '4:3': 4 / 3, '4:5': 4 / 5 };
+      function forcedRatio(v) {
+        if (typeof v === 'number') return v > 0 ? v : 0;
+        if (typeof v !== 'string') return 0;
+        const key = v.trim().toLowerCase();
+        if (RATIO_PRESETS[key]) return RATIO_PRESETS[key];
+        const m = key.match(/^(\d+(?:\.\d+)?)\s*[:\/x]\s*(\d+(?:\.\d+)?)$/);
+        return m ? m[1] / m[2] : 0;            // 'auto' / tidak dikenal → ikut file
+      }
+      const ratioOf = p => forcedRatio(p.ratio) || naturalRatio[p.imgUrl] || 0;
+
+      function probe(url) {
+        return new Promise(done => {
+          if (!url || naturalRatio[url]) return done();
+          const isVideo = /\.(mp4|webm|mov)$/i.test(url);
+          const el = isVideo ? document.createElement('video') : new Image();
+          el.addEventListener(isVideo ? 'loadedmetadata' : 'load', () => {
+            const w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight;
+            if (w && h) naturalRatio[url] = w / h;
+            done();
+          }, { once: true });
+          el.addEventListener('error', () => done(), { once: true });
+          if (isVideo) { el.preload = 'metadata'; el.muted = true; }
+          el.src = /^https?:/i.test(url) ? url : encodeURI(url);
+        });
+      }
+
+      // Baca semua rasio dulu (maks 3 detik), baru susun strip supaya tidak loncat
+      function init() {
+        const urls = [...new Set(welcomeData.filter(p => !forcedRatio(p.ratio) && p.kind !== 'teks' && p.imgUrl).map(p => p.imgUrl))];
+        Promise.race([Promise.all(urls.map(probe)), new Promise(r => setTimeout(r, 3000))])
+          .then(() => { build(); layout(); });
+      }
+
+      // File asli duluan, foto acak sebagai cadangan
+      function photoFor(p) {
+        const random = !SETTINGS.fotoAcak ? ''
+          : p.kind === 'objek' ? randomPhoto(p.title, 500, 500)
+          : randomPhoto(p.title, 600, 600 / (ratioOf(p) || 0.75));
+        return { url: p.imgUrl || '', fallback: random };
+      }
+
+      // Susun item. Data diulang sampai strip > 2x lebar layar supaya loop mulus.
+      function build() {
+        const vh = innerHeight, vw = innerWidth;
+        const topSpace = Math.max(150, vh * 0.24);
+        const cardH = Math.min(vh - topSpace - 24, vh * 0.64, vw * 1.1);
+
+        track.innerHTML = '';
+        track.style.height = cardH + 'px';
+        items = [];
+
+        // HP: strip di tengah layar (bukan menempel di bawah), tiap karya juga rata tengah
+        const mid = !!SETTINGS.welcomeTengahHP && matchMedia('(max-width: 640px)').matches;
+        track.style.bottom = mid ? 'auto' : '';
+        track.style.top = mid ? Math.round((vh - cardH) / 2) + 'px' : '';
+
+        const list = welcomeData.filter(p => !p.missing &&
+          !(SETTINGS.hapusYangKosong && !SETTINGS.fotoAcak && (p.kind || 'card') !== 'teks' && !p.imgUrl));
+        let x = 0;
+        for (let round = 0; list.length && round < 20 && (round === 0 || x < vw * 2 + cardH); round++) {
+          for (const p of list) {
+            const kind = p.kind || 'card';
+            const seed = p.title + '#' + round;
+            let w, h;
+            if (kind === 'objek')     { h = cardH * (0.24 + (hash(seed) % 10) / 100); w = h * (ratioOf(p) || 1.15); }
+            else if (kind === 'teks') { h = 70; w = Math.min(150, cardH * 0.4); }
+            else {
+              // Tinggi penuh; yang lebar dibatasi supaya tidak memenuhi layar (tinggi ikut mengecil, rata bawah)
+              const r = ratioOf(p) || 0.75;
+              h = cardH; w = cardH * r;
+              const maxW = Math.min(vw * 0.55, cardH * 1.4);
+              if (w > maxW) { w = maxW; h = w / r; }
+            }
+
+            const el = document.createElement('div');
+            el.className = 'welcome-item ' + kind;
+            el.style.width = w + 'px';
+            el.style.height = h + 'px';
+            el.style.bottom = mid ? 'auto' : '';
+            el.style.top = mid ? Math.round((cardH - h) / 2) + 'px' : '';
+            const inner = kind === 'teks'
+              ? `<div class="teks-box"><b>${esc(p.title)}</b><span>${esc(p.desc || '')}</span></div>`
+              : (() => { const ph = photoFor(p); return media(ph.url, p.title, kind === 'objek' ? 'contain' : 'cover', false, ph.fallback); })();
+            el.innerHTML = p.link ? `<a href="${esc(p.link)}" aria-label="${esc(p.title)}">${inner}</a>` : inner;
+            track.appendChild(el);
+
+            items.push({ el, data: p, x, w, shownW: w });
+            x += w + cardH * (0.1 + (hash(seed + 'g') % 14) / 100);   // jarak acak antar item
+          }
+        }
+        loopLength = x;
+      }
+
+      // Posisikan item. Yang sampai di tepi kiri "terjepit": diam di x=0 dan menyempit.
+      function layout() {
+        if (!loopLength) return;
+        const vw = innerWidth;
+        for (const it of items) {
+          let x = mod(it.x - current + it.w, loopLength) - it.w;
+          let w = it.w;
+          if (x < 0) { w = it.w + x; x = 0; }
+
+          const visible = w > 0.5 && x < vw;
+          it.el.style.visibility = visible ? 'visible' : 'hidden';
+          if (!visible) continue;
+
+          it.el.style.transform = `translate3d(${x}px,0,0)`;
+          if (Math.abs(w - it.shownW) > 0.1) { it.el.style.width = w + 'px'; it.shownW = w; }
+        }
+      }
+
+      // Judul kiri atas: muncul hanya saat menunjuk karya
+      let shown = null, swapTimer;
+      function setCaption(data) {
+        if (data === shown) return;
+        shown = data;
+        caption.classList.add('is-hidden');
+        clearTimeout(swapTimer);
+        if (!data) return;
+        swapTimer = setTimeout(() => {
+          titleEl.textContent = data.title;
+          descEl.textContent = data.desc || '';
+          caption.classList.remove('is-hidden');
+        }, reduceMotion ? 0 : 180);
+      }
+
+      // Karya yang filenya tidak ada → tandai, lalu susun ulang strip
+      let rebuildTimer;
+      function markMissing(node) {
+        const it = items.find(i => i.el === node);
+        if (it) it.data.missing = true;
+        clearTimeout(rebuildTimer);
+        rebuildTimer = setTimeout(() => { build(); layout(); }, 250);
+      }
+
+      // HP: ketuk karya → judul muncul & strip berhenti sebentar
+      let pinned = null;   // { data, until }
+      function pinAt(x, y) {
+        const el = document.elementFromPoint(x, y);
+        const node = el && el.closest('.welcome-item');
+        const hit = node ? items.find(i => i.el === node) : null;
+        pinned = hit ? { data: hit.data, until: performance.now() + 3500 } : null;
+        setCaption(hit ? hit.data : null);
+      }
+
+      function checkHover() {
+        if (pinned) {
+          if (performance.now() < pinned.until) { hovering = true; return; }
+          pinned = null; hovering = false; setCaption(null);
+        }
+        if (!pointer) return;
+        const el = document.elementFromPoint(pointer.x, pointer.y);
+        const node = el && el.closest('.welcome-item');
+        const hit = node ? items.find(i => i.el === node) : null;
+        hovering = !!hit;
+        setCaption(hit ? hit.data : null);
+      }
+
+      function reset() { hovering = false; pointer = null; pinned = null; setCaption(null); }
+
+      // Dipanggil tiap frame oleh loop utama (B8)
+      function tick(dt) {
+        const want = (!reduceMotion && !hovering && !drag) ? SETTINGS.autoSlide : 0;
+        speed += (want - speed) * (want ? 0.03 : 0.12);     // pelan saat jalan, cepat saat berhenti
+        if (!want && Math.abs(speed) < 0.5) speed = 0;
+        target += speed * dt;
+
+        current += (target - current) * (reduceMotion ? 1 : 0.085);
+        if (Math.abs(target - current) < 0.05) current = target;
+
+        layout();
+        checkHover();
+      }
+
+      // ── Input ──
+      function onWheel(delta) { target += delta * 1.1; }
+      function onKey(key) {
+        const step = innerWidth * 0.35;
+        if (key === 'ArrowRight' || key === 'ArrowDown') target += step;
+        if (key === 'ArrowLeft'  || key === 'ArrowUp')   target -= step;
+      }
+
+      // Geser bisa dari mana saja di halaman Welcome (enak di HP)
+      addEventListener('pointerdown', e => {
+        if (state.page !== 'welcome' || state.detailOpen || e.target.closest('.nav')) return;
+        drag = { x: e.clientX, start: target, moved: 0, type: e.pointerType };
+        track.classList.add('is-dragging');
+      });
+      addEventListener('pointermove', e => {
+        if (e.pointerType === 'mouse') pointer = { x: e.clientX, y: e.clientY };
+        if (!drag) return;
+        const dx = e.clientX - drag.x;
+        drag.moved = Math.max(drag.moved, Math.abs(dx));
+        target = drag.start - dx * 1.4;
+      });
+      const endDrag = () => { if (drag) setTimeout(() => (drag = null)); track.classList.remove('is-dragging'); };
+      addEventListener('pointerup', e => {
+        if (drag && drag.type !== 'mouse' && drag.moved < 6) pinAt(e.clientX, e.clientY);   // ketukan di HP
+        endDrag();
+      });
+      addEventListener('pointercancel', endDrag);
+      track.addEventListener('click', e => { if (drag && drag.moved > 6) e.preventDefault(); }, true);
+      document.addEventListener('mouseleave', reset);
+
+      let resizeTimer;
+      addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => { build(); layout(); }, 150);
+      });
+
+      return { init, build, tick, reset, onWheel, onKey, markMissing };
+    })();
+
+
+    // ═════════════════════════════════════════════
+    // B4. WORKS — grid per project
+    // ═════════════════════════════════════════════
+    const Works = (() => {
+      const grid      = $('#worksGrid');
+      const filtersEl = $('#worksFilters');
+      const label     = $('#worksLabel');
+      const preview   = $('#worksPreview');
+      const RATIOS    = [0.75, 0.8, 1, 1.33, 1.5, 1.6];   // rasio foto acak
+
+      // Ratakan projectsData jadi satu daftar
+      const all = Object.keys(projectsData).flatMap(cat =>
+        ['client', 'personal'].flatMap(group =>
+          (projectsData[cat][group] || []).map(p => ({ ...p, cat, group }))
+        )
+      );
+
+      // Filter tiap project: 'Film' / 'Image' / … (dari worksFilters atau p.filter)
+      const filterOf = w => w.filter
+        || Object.keys(worksFilters).find(f => worksFilters[f].includes(w.cat))
+        || '';
+
+      // Siapkan gambar tiap project.
+      // shot = { url (kecil), big (besar), ratio, altUrl/altBig (cadangan) }
+      function randomShot(seed, ratio) {
+        return { ratio, url: randomPhoto(seed, 300 * ratio, 300), big: randomPhoto(seed, 1200 * ratio, 1200) };
+      }
+      // Set tempat: set: 'outdoor' / 'indoor' di karya, atau lewat daftar judul di SETTINGS.setTempat
+      const SET_KEYS = ['Outdoor', 'Indoor'];
+      function setOf(w) {
+        const own = String(w.set || '').trim().toLowerCase();
+        const hit = SET_KEYS.find(k => k.toLowerCase() === own);
+        if (hit) return hit;
+        const title = String(w.title || '').toLowerCase();
+        return SET_KEYS.find(k => ((SETTINGS.setTempat || {})[k] || []).some(t => title.includes(String(t).toLowerCase()))) || '';
+      }
+
+      // Tanggal karya: date: '2026-09-25' / '2026-09', atau dibaca dari nama file ("25 September 2026 ...")
+      const BULAN = { januari: 0, februari: 1, febuari: 1, maret: 2, april: 3, mei: 4, juni: 5, juli: 6,
+                      agustus: 7, september: 8, oktober: 9, november: 10, desember: 11 };
+      function dateOf(w, file) {
+        if (w.date) { const t = Date.parse(w.date); if (!isNaN(t)) return t; }
+        const m = String(file || '').match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+        const bln = m && BULAN[m[2].toLowerCase()];
+        return bln !== undefined && m ? new Date(+m[3], bln, +m[1]).getTime() : 0;
+      }
+      all.forEach((w, i) => {
+        w.id = i;
+        w.time = dateOf(w, w.imgUrl || (w.images && w.images[0]));
+        w.set = setOf(w);
+        const files = (w.images && w.images.length ? w.images : [w.imgUrl]).filter(Boolean);
+
+        // 1. File asli (dengan foto acak sebagai cadangan kalau fotoAcak = true)
+        w.shots = files.map((f, k) => {
+          const alt = SETTINGS.fotoAcak ? randomShot(w.title + '-' + k, RATIOS[hash(w.title + k) % RATIOS.length]) : null;
+          return { ratio: null, url: f, big: f, altUrl: alt ? alt.url : '', altBig: alt ? alt.big : '' };
+        });
+
+      });
+
+      let filter = 'All';
+      let visible = [];
+
+      // ── Tombol filter: All / Film / Image ──
+      function renderFilters() {
+        filtersEl.innerHTML = ['All', ...Object.keys(worksFilters)].map(f =>
+          `<button data-filter="${esc(f)}" class="${f === filter ? 'is-active' : ''}" aria-pressed="${f === filter}">${esc(f)}</button>`
+        ).join('');
+      }
+
+      // ── Grid ──
+      function renderGrid() {
+        if (SETTINGS.hapusYangKosong && !SETTINGS.fotoAcak) all.forEach(w => { if (!w.shots.length) w.missing = true; });
+        visible = all.filter(w => !w.missing && (filter === 'All' || filterOf(w) === filter));
+        if (mixedFilter() && SETTINGS.urutkanAll === 'acak') return renderAllMixed();
+        if (filter === 'All' && SETTINGS.urutkanAll !== 'manual') {
+          const dir = SETTINGS.urutkanAll === 'terlama' ? 1 : -1;
+          visible = visible.map((w, i) => ({ w, i }))
+            .sort((a, b) => (!a.w.time - !b.w.time) || (a.w.time - b.w.time) * dir || a.i - b.i)   // tanpa tanggal → paling akhir
+            .map(x => x.w);
+        }
+        if (!visible.length) {
+          grid.innerHTML = `<p class="works-empty">Belum ada karya di kategori ini.</p>`;
+          return;
+        }
+        // Satu baris per project, berisi semua gambarnya.
+        grid.innerHTML = visible.map(w => `
+          <div class="works-row${w.shots.length > 1 ? ' is-multi' : ''}">
+            ${w.shots.map((s, i) => `
+              <button class="works-thumb" style="--ratio:${s.ratio || 1}" data-id="${w.id}" data-i="${i}"
+                      aria-label="${esc(w.title)}">
+                ${media(s.url || '', w.title + '-' + i, 'cover', true, s.altUrl || '', true)}
+              </button>`).join('')}
+          </div>`).join('');
+        $$('.works-thumb img', grid).forEach(img => img.complete && fitThumb(img));   // yang sudah ter-cache
+        $$('.works-thumb video[data-src]', grid).forEach(v => lazyVideo.observe(v));
+      }
+
+      // Gambar ulang dengan fade
+      function render(fade = true) {
+        clearFocus();
+        if (!fade || reduceMotion) return renderGrid();
+        grid.classList.add('is-fading');
+        setTimeout(() => {
+          renderGrid();
+          $('#works').scrollTop = 0;
+          grid.classList.remove('is-fading');
+        }, 300);
+      }
+
+      filtersEl.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b || b.dataset.filter === filter) return;
+        filter = b.dataset.filter;
+        renderFilters();
+        render();
+      });
+
+      // ── All: foto & video bercampur acak, warna/tone yang mirip berdampingan ──
+      // Warna rata-rata tiap gambar / frame pertama video dibaca sekali (disimpan di browser),
+      // lalu disusun: mulai dari satu karya acak, berikutnya dipilih acak dari yang warnanya paling dekat.
+      const toneCache = (() => { try { return JSON.parse(localStorage.getItem('fh-tone') || '{}'); } catch (e) { return {}; } })();
+      const toneCanvas = document.createElement('canvas');
+      toneCanvas.width = toneCanvas.height = 12;
+      const toneCtx = toneCanvas.getContext('2d', { willReadFrequently: true });
+
+      function toLab(r, g, b) {                         // RGB → Lab, supaya jarak warna mirip penglihatan manusia
+        const lin = c => { c /= 255; return c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92; };
+        const R = lin(r), G = lin(g), B = lin(b);
+        const X = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
+        const Y =  R * 0.2126 + G * 0.7152 + B * 0.0722;
+        const Z = (R * 0.0193 + G * 0.1192 + B * 0.9505) / 1.08883;
+        const f = t => t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+        return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
+      }
+      function toneOf(el) {
+        try {
+          toneCtx.drawImage(el, 0, 0, 12, 12);
+          const d = toneCtx.getImageData(0, 0, 12, 12).data, n = d.length / 4;
+          let r = 0, g = 0, b = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+          return toLab(r / n, g / n, b / n);
+        } catch (e) { return null; }                    // dibuka lewat file:// → kanvas terkunci, pakai Live Server
+      }
+      function probeTone(url) {
+        if (toneCache[url]) return Promise.resolve(toneCache[url]);
+        return new Promise(done => {
+          const isVideo = /\.(mp4|webm|mov)$/i.test(url);
+          const el = isVideo ? document.createElement('video') : new Image();
+          let finished = false;
+          const end = lab => {
+            if (finished) return;
+            finished = true; clearTimeout(timer);
+            if (lab) toneCache[url] = lab;
+            if (isVideo) { el.removeAttribute('src'); el.load(); }       // lepas decoder video
+            done(lab);
+          };
+          const timer = setTimeout(() => end(null), 5000);
+          el.addEventListener(isVideo ? 'loadeddata' : 'load', () => end(toneOf(el)));
+          el.addEventListener('error', () => end(null));
+          if (isVideo) { el.muted = true; el.playsInline = true; el.preload = 'auto'; }
+          el.src = (/^https?:/i.test(url) ? url : encodeURI(url)) + (isVideo ? '#t=0.1' : '');
+        });
+      }
+      async function probeAll(urls, limit = 4) {        // beberapa file sekaligus saja, supaya tidak berat
+        const queue = urls.slice();
+        await Promise.all(Array.from({ length: limit }, async () => { while (queue.length) await probeTone(queue.shift()); }));
+      }
+      const toneDist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+
+      function orderByTone(items) {
+        const K = Math.max(1, SETTINGS.acakVariasi || 3);
+        const known = items.filter(x => x.lab), out = [];
+        if (known.length) {
+          let cur = known.splice(Math.floor(Math.random() * known.length), 1)[0];
+          out.push(cur);
+          while (known.length) {
+            const near = known.map(x => ({ x, d: toneDist(cur.lab, x.lab) })).sort((p, q) => p.d - q.d).slice(0, K);
+            cur = near[Math.floor(Math.random() * near.length)].x;
+            known.splice(known.indexOf(cur), 1);
+            out.push(cur);
+          }
+        }
+        items.filter(x => !x.lab).forEach(x => out.splice(Math.floor(Math.random() * (out.length + 1)), 0, x));   // tanpa warna: selip acak
+        return out;
+      }
+
+      let allGroups = null, preparing = false;
+      const mixedFilter = () => filter === 'All';
+      function prepareAll() {                           // dijalankan sekali saat halaman Works dibuka
+        if (allGroups || preparing) return;
+        preparing = true;
+        grid.innerHTML = '<p class="works-empty">Menyusun…</p>';
+        const items = [];
+        all.filter(w => !w.missing).forEach(w => w.shots.forEach((s, i) => s.url && items.push({ w, i, url: s.url })));
+        const urls = [...new Set(items.map(x => x.url))];
+        Promise.race([probeAll(urls), new Promise(r => setTimeout(r, 6000))]).then(() => {
+          items.forEach(x => { x.lab = toneCache[x.url] || null; });
+          // Satu kelompok per set tempat (Outdoor, Indoor, tanpa set); tiap kelompok disusun acak menurut warna
+          allGroups = [...SET_KEYS, ''].map(name => ({ name, list: orderByTone(items.filter(x => x.w.set === name)) })).filter(g => g.list.length);
+          preparing = false;
+          try { localStorage.setItem('fh-tone', JSON.stringify(toneCache)); } catch (e) {}
+          if (mixedFilter()) renderGrid();
+        });
+      }
+      function onOpen() { if (mixedFilter() && SETTINGS.urutkanAll === 'acak' && !allGroups) renderGrid(); }
+
+      function renderAllMixed() {
+        if (!allGroups) {
+          if (state.page === 'works') prepareAll(); else grid.innerHTML = '';
+          return;
+        }
+        const groups = allGroups.map(g => ({ name: g.name, list: g.list.filter(x => !x.w.missing) })).filter(g => g.list.length);
+        visible = [...new Set(groups.flatMap(g => g.list.map(x => x.w)))];     // urutan project untuk navigasi di Detail
+        if (!groups.length) { grid.innerHTML = `<p class="works-empty">Belum ada karya di kategori ini.</p>`; return; }
+        grid.innerHTML = groups.map(g =>                                       // hanya urutan, tanpa judul: Outdoor → Indoor → tanpa set
+          g.list.map(({ w, i }) => {
+            const s = w.shots[i];
+            return `<button class="works-thumb" style="--ratio:${s.ratio || 1}" data-id="${w.id}" data-i="${i}"
+                            aria-label="${esc(w.title)}">
+                ${media(s.url || '', w.title + '-' + i, 'cover', true, s.altUrl || '', true)}
+              </button>`;
+          }).join('')
+        ).join('');
+        $$('.works-thumb img', grid).forEach(img => img.complete && fitThumb(img));
+        $$('.works-thumb video[data-src]', grid).forEach(v => lazyVideo.observe(v));
+      }
+
+      // ── Video di grid: diam di frame pertama, lalu diputar bergiliran secara acak ──
+      // File video baru diunduh saat mendekati layar (data-src → src)
+      const lazyVideo = new IntersectionObserver(entries => {
+        entries.forEach(en => {
+          if (!en.isIntersecting) return;
+          const v = en.target;
+          lazyVideo.unobserve(v);
+          if (!v.getAttribute('src')) v.src = v.dataset.src + '#t=0.1';
+        });
+      }, { rootMargin: '400px 0px' });
+
+      const playing = new Map();                        // video → timer untuk berhenti
+      function stopVideo(v) { clearTimeout(playing.get(v)); playing.delete(v); v.pause(); }
+      function stopAllVideos() { [...playing.keys()].forEach(stopVideo); }
+      function onScreen(v) {
+        const r = v.getBoundingClientRect();
+        return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+      }
+      function pickVideo() {
+        setTimeout(pickVideo, 800 + Math.random() * 800);
+        let max = SETTINGS.videoSerentak ?? 3;
+        if (matchMedia('(hover: none)').matches) max = Math.min(max, 2);      // HP: lebih hemat
+        if (!max || reduceMotion || document.hidden || state.page !== 'works' || state.detailOpen) return stopAllVideos();
+        playing.forEach((_, v) => { if (!v.isConnected || !onScreen(v)) stopVideo(v); });
+        if (playing.size >= max) return;
+        const pool = $$('.works-thumb video', grid).filter(v => v.getAttribute('src') && !playing.has(v) && onScreen(v));
+        if (!pool.length) return;
+        const v = pool[Math.floor(Math.random() * pool.length)];
+        const [a, b] = SETTINGS.videoDurasi || [3, 6];
+        v.play().catch(() => {});
+        playing.set(v, setTimeout(() => stopVideo(v), (a + Math.random() * (b - a)) * 1000));
+      }
+      pickVideo();
+
+      // Lebar thumbnail mengikuti ukuran asli file
+      // (event load tidak sampai ke window, jadi dipasang di document)
+      function fitThumb(el) {
+        const t = el.closest && el.closest('.works-thumb');
+        if (!t) return;
+        const w = el.naturalWidth || el.videoWidth, h = el.naturalHeight || el.videoHeight;
+        if (w && h) t.style.setProperty('--ratio', (w / h).toFixed(3));
+      }
+      document.addEventListener('load', e => fitThumb(e.target), true);
+      document.addEventListener('loadedmetadata', e => fitThumb(e.target), true);
+
+      // ── Hover: judul (dissolve) + preview gif/foto mengikuti kursor ──
+      let labelText = '';
+      function showLabel(text) {
+        if (text !== labelText) {
+          labelText = text;
+          label.classList.remove('is-on');
+          label.innerHTML = [...text].map(c =>
+            `<span style="--d:${(Math.random() * (reduceMotion ? 0 : .35)).toFixed(2)}s">${c === ' ' ? '&nbsp;' : esc(c)}</span>`
+          ).join('');
+          label.offsetWidth;                    // reset supaya animasi mulai dari awal
+        }
+        label.classList.add('is-on');
+      }
+
+      let shownThumb = null;
+      function showPreview(thumb) {
+        if (thumb === shownThumb) return;
+        shownThumb = thumb;
+        const w = all[thumb.dataset.id], i = +thumb.dataset.i, s = w.shots[i];
+        preview.style.setProperty('--ratio', thumb.style.getPropertyValue('--ratio') || 1.6);
+        preview.innerHTML = `<div>${media(s.big, w.title + '-' + i, 'cover', false, s.altBig)}</div>`;
+        preview.classList.add('is-on');
+      }
+
+      // Posisi label & preview mengikuti kursor dengan sedikit "telat" supaya halus
+      let tx = 0, ty = 0, cx = 0, cy = 0, following = false;
+      function follow() {
+        cx += (tx - cx) * 0.22;
+        cy += (ty - cy) * 0.22;
+        const pw = preview.offsetWidth, ph = preview.offsetHeight;
+        const x = clamp(cx + 18, 8, innerWidth - Math.max(pw, label.offsetWidth) - 8);
+        const y = clamp(cy + 18, 8, innerHeight - ph - 8);
+        label.style.transform   = `translate(${x}px, ${y - 20}px)`;   // judul di atas preview
+        preview.style.transform = `translate(${x}px, ${y}px)`;
+        if (following) requestAnimationFrame(follow);
+      }
+
+      function clearFocus() {
+        grid.classList.remove('has-focus');
+        $$('.works-thumb.is-focus', grid).forEach(t => t.classList.remove('is-focus'));
+        label.classList.remove('is-on');
+        labelText = '';
+        preview.classList.remove('is-on');
+        shownThumb = null;
+        following = false;
+      }
+
+      grid.addEventListener('pointermove', e => {
+        if (e.pointerType === 'touch') return;          // HP: tanpa hover, langsung ketuk
+        const thumb = e.target.closest('.works-thumb');
+        if (!thumb) return clearFocus();
+        tx = e.clientX; ty = e.clientY;
+        if (!following) { cx = tx; cy = ty; following = true; requestAnimationFrame(follow); }
+
+        $$('.works-thumb.is-focus', grid).forEach(t => t !== thumb && t.classList.remove('is-focus'));
+        thumb.classList.add('is-focus');
+        grid.classList.add('has-focus');
+        showLabel(all[thumb.dataset.id].title);
+        showPreview(thumb);
+      });
+      grid.addEventListener('pointerleave', clearFocus);
+      grid.addEventListener('click', e => {
+        const t = e.target.closest('.works-thumb');
+        if (t) Detail.open(visible, +t.dataset.id, +t.dataset.i);
+      });
+
+      // Untuk gambar latar kontak di Info
+      const firstShots = n => all.slice(0, n).map(w => ({ url: w.shots[0] && w.shots[0].big, alt: w.shots[0] && w.shots[0].altBig, seed: w.title }));
+
+      function markMissing(id) {
+        all[id].missing = true;
+        visible = visible.filter(w => w.id !== id);
+        if (!visible.length) grid.innerHTML = `<p class="works-empty">Belum ada karya di kategori ini.</p>`;
+      }
+
+      return { renderFilters, render, clearFocus, firstShots, markMissing, onOpen };
+    })();
+
+
+    // ═════════════════════════════════════════════
+    // B5. DETAIL — gambar besar, scroll untuk lanjut
+    // ═════════════════════════════════════════════
+    const Detail = (() => {
+      const box     = $('#detail');
+      const stage   = $('#detailStage');
+      const titleEl = $('#detailTitle');
+      const countEl = $('#detailCount');
+
+      let seq = [];            // semua gambar berurutan: { w, s, k }
+      let pos = 0;
+      let locked = false;
+      let lastFocus = null;
+
+      function open(list, id, i) {
+        seq = list.filter(w => !w.missing).flatMap(w => w.shots.map((s, k) => ({ w, s, k })));
+        pos = Math.max(0, seq.findIndex(x => x.w.id === id && x.k === i));
+        lastFocus = document.activeElement;
+        stage.innerHTML = '';
+        state.detailOpen = true;
+        box.classList.add('is-open');
+        Works.clearFocus();
+        show(0);
+        $('#detailClose').focus();
+      }
+
+      function close() {
+        if (!state.detailOpen) return;
+        state.detailOpen = false;
+        box.classList.remove('is-open');
+        setTimeout(() => { if (!state.detailOpen) stage.innerHTML = ''; }, 450);
+        if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+      }
+
+      // dir: 1 = maju (naik dari bawah), -1 = mundur, 0 = tanpa animasi
+      function show(dir) {
+        const it = seq[pos];
+        titleEl.textContent = it.w.title;
+        countEl.textContent = `${it.k + 1} / ${it.w.shots.length}`;
+
+        // Foto acak: bingkai ikut rasio foto. File asli: object-fit contain.
+        const frameStyle = it.s.ratio
+          ? ` style="aspect-ratio:${it.s.ratio};height:auto;width:min(80vw,calc(72vh*${it.s.ratio}))"` : '';
+        const slide = document.createElement('div');
+        slide.className = 'detail-slide';
+        slide.innerHTML = `<div class="detail-frame"${frameStyle}>${media(it.s.big, it.w.title + '-' + it.k, it.s.ratio ? 'cover' : 'contain', false, it.s.altBig)}</div>`;
+
+        const move = reduceMotion ? 0 : 100;
+        if (dir) {
+          slide.style.transform = `translateY(${dir * move}%)`;
+          if (reduceMotion) slide.style.opacity = 0;
+        }
+        const old = [...stage.children];
+        stage.appendChild(slide);
+
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          slide.style.transform = '';
+          slide.style.opacity = '';
+          old.forEach(o => {
+            o.style.transform = `translateY(${-dir * move * 0.4}%)`;
+            o.style.opacity = 0;
+            setTimeout(() => o.remove(), 900);
+          });
+        }));
+      }
+
+      function go(step) {
+        if (locked || !seq.length) return;
+        locked = true;
+        setTimeout(() => (locked = false), reduceMotion ? 300 : 850);
+        pos = mod(pos + step, seq.length);     // habis → project berikutnya, lalu muter
+        show(step);
+      }
+
+      $('#detailClose').addEventListener('click', close);
+      $('#detailName').addEventListener('click', close);
+      stage.addEventListener('click', () => go(1));
+
+      // Swipe di HP
+      let swipeY = null;
+      box.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') swipeY = e.clientY; });
+      box.addEventListener('pointerup', e => {
+        if (swipeY === null) return;
+        const dy = swipeY - e.clientY;
+        swipeY = null;
+        if (Math.abs(dy) > 40) go(Math.sign(dy));
+      });
+
+      return { open, close, go };
+    })();
+
+
+    // ═════════════════════════════════════════════
+    // B6. INFO — bio, daftar, klien, kontak
+    // ═════════════════════════════════════════════
+    const Info = (() => {
+      const page = $('#info');
+
+      function photoRatio(v) {
+        const P = { portrait: 3 / 4, '4:3': 4 / 3, square: 1 };
+        if (typeof v === 'number') return v > 0 ? v : 0;
+        const key = String(v || '').trim().toLowerCase();
+        if (P[key]) return P[key];
+        const m = key.match(/^(\d+(?:\.\d+)?)\s*[:\/x]\s*(\d+(?:\.\d+)?)$/);
+        return m ? m[1] / m[2] : 0;                               // 'auto' / tidak dikenal → ikut file
+      }
+
+      function render() {
+        // Judul + bio
+        const [line1, line2] = infoData.headline;
+        $('#infoHeadline').innerHTML =
+          `<span class="line"><span>${esc(line1)}</span></span>` +
+          (line2 ? `<span class="line"><span>${esc(line2)}</span></span>` : '');
+        $('#infoText').innerHTML = infoData.bio.map(p => `<p>${esc(p)}</p>`).join('');
+
+        // Foto: disembunyikan kalau kosong atau file tidak ketemu
+        const photo = $('#infoPhoto'), photoImg = photo.querySelector('img'), mainEl = photo.closest('.info-bio-main');
+        if (infoData.photo) {
+          const fixed = photoRatio(infoData.photoRatio);          // 0 = 'auto' → ikut rasio file
+          if (fixed) photo.style.setProperty('--r', fixed);
+          const [mw, mh] = infoData.photoMax || [54, 82];
+          photo.style.setProperty('--pw', mw + 'vw'); photo.style.setProperty('--ph', mh + 'svh');
+          photoImg.onload = () => { if (!fixed && photoImg.naturalWidth) photo.style.setProperty('--r', photoImg.naturalWidth / photoImg.naturalHeight); };
+          photoImg.onerror = () => { photo.hidden = true; mainEl.classList.remove('has-photo'); };
+          photoImg.alt = infoData.headline.join(' ');
+          photoImg.src = /^(https?:|data:)/i.test(infoData.photo) ? infoData.photo : encodeURI(infoData.photo);
+          photo.hidden = false; mainEl.classList.add('has-photo');
+        } else { photo.hidden = true; mainEl.classList.remove('has-photo'); }
+
+        // Daftar kolom kanan
+        const lists = [...infoData.lists];
+        if (directorsData.length) lists.push({ title: infoData.peopleTitle, items: directorsData.map(d => d.name) });
+        const reveal = text => `<span class="reveal"><span>${esc(text)}</span></span>`;
+        $('#infoLists').innerHTML = lists.map(l => `
+          <div>
+            <h2>${reveal(l.title)}</h2>
+            <ul>${l.items.map(i => `<li>${reveal(i)}</li>`).join('')}</ul>
+          </div>`).join('');
+
+        // Klien
+        $('#clientsTitle').textContent = infoData.clientsTitle;
+        $('#clientsSub').textContent = infoData.clientsSub;
+        const clients = infoData.clients.length ? infoData.clients : collaboratorsData;
+        $('#clientsLogos').innerHTML = clients.map(c => `<li>${c.logo
+          ? `<img src="${esc(encodeURI(c.logo))}" alt="${esc(c.name)}" data-name="${esc(c.name)}"
+                 class="${(c.warna || SETTINGS.logoWarna) === 'putih' ? 'is-white' : ''}">`
+          : `<span class="word">${esc(c.name)}</span>`}</li>`).join('');
+        $$('#clientsLogos img').forEach(img => img.addEventListener('error', () => {
+          const word = document.createElement('span');    // logo gagal → tulis nama
+          word.className = 'word';
+          word.textContent = img.dataset.name;
+          img.replaceWith(word);
+        }));
+
+        // Kontak
+        $('#contactHead').textContent = infoData.contactHead;
+        $('#contactNote').textContent = infoData.contactNote;
+        $('#contactLinks').innerHTML = infoData.links.map(l =>
+          `<a class="hover-line" href="${esc(l.url)}"${/^https?:/.test(l.url) ? ' target="_blank" rel="noopener"' : ''}>${esc(l.label)}</a>`
+        ).join('');
+        const bgList = infoData.contactMedia.length
+          ? infoData.contactMedia.map(u => ({ url: u, seed: u }))
+          : Works.firstShots(8);
+        $('#contactBg').innerHTML = bgList.map((b, i) =>
+          `<div class="${i === 0 ? 'is-on' : ''}">${media(b.url, b.seed, 'cover', i > 0, b.alt)}</div>`).join('');
+
+        watchReveal();
+      }
+
+      // ── Teks kanan: animasi masuk saat muncul dari bawah, reset saat keluar lewat bawah ──
+      const observer = new IntersectionObserver(entries => {
+        let n = 0;
+        entries
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+          .forEach(en => {
+            if (en.isIntersecting) {
+              en.target.style.setProperty('--d', (n++ * 0.07).toFixed(2) + 's');
+              en.target.classList.add('is-in');
+            } else if (en.boundingClientRect.top > 0) {
+              en.target.classList.remove('is-in');
+            }
+          });
+      }, { root: page, rootMargin: '0px 0px -8% 0px' });
+      function watchReveal() { $$('.info-lists h2, .info-lists li', page).forEach(el => observer.observe(el)); }
+
+      // ── Teks kanan: memudar saat mendekati atas / bawah layar ──
+      let queued = false;
+      function fadeLists() {
+        queued = false;
+        const vh = innerHeight;
+        $$('.info-lists h2, .info-lists li', page).forEach(el => {
+          const r = el.getBoundingClientRect();
+          const mid = r.top + r.height / 2;
+          const fromTop    = (mid - vh * 0.08) / (vh * 0.3);    // pudar di 30% atas
+          const fromBottom = (vh * 0.95 - mid) / (vh * 0.25);   // pudar di 25% bawah
+          el.style.opacity = clamp(Math.min(fromTop, fromBottom), 0, 1).toFixed(3);
+        });
+      }
+      page.addEventListener('scroll', () => {
+        if (!queued) { queued = true; requestAnimationFrame(fadeLists); }
+      }, { passive: true });
+      addEventListener('resize', () => state.page === 'info' && fadeLists());
+
+      // ── Latar kontak berganti tiap 3 detik (hanya saat Info terbuka) ──
+      let bgIndex = 0;
+      setInterval(() => {
+        if (state.page !== 'info' || reduceMotion) return;
+        const layers = $('#contactBg').children;
+        if (layers.length < 2) return;
+        layers[bgIndex].classList.remove('is-on');
+        bgIndex = (bgIndex + 1) % layers.length;
+        layers[bgIndex].classList.add('is-on');
+      }, 3000);
+
+      function onOpen() { page.scrollTop = 0; requestAnimationFrame(fadeLists); }
+
+      return { render, onOpen };
+    })();
+
+
+    // ═════════════════════════════════════════════
+    // B7. TERANG / GELAP (tombol ◐ di Works)
+    // ═════════════════════════════════════════════
+    (() => {
+      const root = document.documentElement;
+      try { const saved = localStorage.getItem('fh-theme'); if (saved) root.dataset.theme = saved; } catch (e) {}
+      $('#themeToggle').addEventListener('click', () => {
+        const isDark = root.dataset.theme
+          ? root.dataset.theme === 'dark'
+          : matchMedia('(prefers-color-scheme: dark)').matches;
+        root.dataset.theme = isDark ? 'light' : 'dark';
+        try { localStorage.setItem('fh-theme', root.dataset.theme); } catch (e) {}
+      });
+    })();
+
+
+    // ═════════════════════════════════════════════
+    // B8. NAVIGASI, INPUT & LOOP
+    // ═════════════════════════════════════════════
+    const PAGES = ['welcome', 'works', 'info'];
+    let pageBeforeInfo = 'welcome';
+
+    function setPage() {
+      const fromHash = location.hash.slice(1);
+      const next = PAGES.includes(fromHash) ? fromHash : 'welcome';
+      if (next === 'info' && state.page !== 'info') { pageBeforeInfo = state.page; Info.onOpen(); }
+
+      state.page = next;
+      document.body.dataset.page = next;
+      $$('.nav a').forEach(a => {
+        const on = a.dataset.page === next;
+        a.classList.toggle('is-active', on);
+        on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+      });
+
+      Detail.close();
+      if (next !== 'welcome') Welcome.reset();
+      if (next !== 'works') Works.clearFocus(); else Works.onOpen();
+    }
+    addEventListener('hashchange', setPage);
+    $('#infoClose').addEventListener('click', () => { location.hash = '#' + pageBeforeInfo; });
+
+    // Scroll mouse / trackpad
+    addEventListener('wheel', e => {
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (state.detailOpen) {
+        e.preventDefault();
+        if (Math.abs(delta) > 6) Detail.go(Math.sign(delta));
+      } else if (state.page === 'welcome') {
+        e.preventDefault();
+        Welcome.onWheel(delta);
+      }
+      // Works & Info: scroll biasa
+    }, { passive: false });
+
+    // Keyboard
+    addEventListener('keydown', e => {
+      if (state.detailOpen) {
+        if (e.key === 'Escape') Detail.close();
+        if (['ArrowDown', 'ArrowRight', ' '].includes(e.key)) { e.preventDefault(); Detail.go(1); }
+        if (['ArrowUp', 'ArrowLeft'].includes(e.key))         { e.preventDefault(); Detail.go(-1); }
+        return;
+      }
+      if (state.page === 'info' && e.key === 'Escape') location.hash = '#' + pageBeforeInfo;
+      if (state.page === 'welcome') Welcome.onKey(e.key);
+    });
+
+    // Loop animasi (strip Welcome hanya jalan saat halamannya terbuka)
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(64, now - lastTime) / 1000;
+      lastTime = now;
+      if (state.page === 'welcome' && !state.detailOpen) Welcome.tick(dt);
+      requestAnimationFrame(loop);
+    }
+
+
+    // ═════════════════════════════════════════════
+    // B9. MULAI
+    // ═════════════════════════════════════════════
+    document.title = SETTINGS.name;
+    $$('.js-site-name').forEach(el => (el.textContent = SETTINGS.name));
+
+    Works.renderFilters();
+    Works.render(false);
+    Info.render();
+    Welcome.init();
+    setPage();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
