@@ -596,10 +596,10 @@
       autoSlide: 60,           // kecepatan strip Welcome (piksel per detik, 0 = mati)
       welcomeTengahHP: true,   // HP (layar ≤ 640 px): strip karya Welcome di tengah layar, bukan di bawah
 
-      videoSerentak: 3,        // Works: maksimal video di grid yang jalan bersamaan (0 = semua diam)
+      videoSerentak: 1,        // Works: maksimal video di grid yang jalan bersamaan (0 = semua diam)
       videoDurasi: [3, 6],     // Works: tiap video jalan acak 3-6 detik, lalu berhenti
 
-      urutkanAll: 'acak',      // Works > All:
+      urutkanAll: 'terbaru',      // Works > All:
                                // 'acak'    = foto & video bercampur, warna/tone yang mirip berdampingan
                                // 'terbaru' / 'terlama' = urut tanggal (date: '2026-09-25', atau dibaca dari nama file)
                                // 'manual'  = sesuai urutan di data
@@ -631,7 +631,7 @@
     const welcomeData = [
       { title: 'SHAFCO', desc: 'Recap Video Works', ratio: 'auto', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Recap.Works.SHAFCO.mp4' },
       { title: 'SHAFIRA', desc: 'Menswear Photo Catalogue', ratio: 'auto', imgUrl: 'Image/SHAFIRAMENSWEARX10DSC09031.jpg' },
-      { title: 'SHAFIRA "Behind The Production"', desc: 'Social Media Content', ratiod: 'auto', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Behind the.Process.SHAFIRA.25fps.ver.2.mp4' },
+      { title: 'SHAFIRA "Behind The Production"', desc: 'Social Media Content', ratio: 'auto', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Behind.the.Process.SHAFIRA.25fps.ver.2.mp4' },
       { title: 'ZOYA', desc: 'Photo Campaign', ratio: 'auto', imgUrl: 'Image/ZOYAOFFICEDSC08071.jpg' },
       { title: 'GRADUATION', desc: 'Photo Documentation', ratio: 'auto', imgUrl: 'Image/WISUDA ITB 2025 SA603573.JPG' },
       { title: 'BOOLAO', desc: 'Photo Campaign', ratio: 'auto', imgUrl: 'Image/BOOLAO CAMPAIGN 2022 6.png' },
@@ -670,22 +670,22 @@
       },
       VIDEO: {
         client: [
-          { title: 'SHAFIRA "Behind The Production" ', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Behind the.Process.SHAFIRA.25fps.ver.2.mp4' },
+          { title: 'SHAFIRA "Behind The Production" ', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Behind.the.Process.SHAFIRA.25fps.ver.2.mp4' },
           { title: 'UGC CONTENT ZOYA SEPTEMBER 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/25.September.2026.ZOYA.UGC.V1.mp4' },
           { title: 'UGC CONTENT ZOYA SEPTEMBER 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/25.September.2026.ZOYA.UGC.V8.mp4' },
           { title: 'UGC CONTENT ZOYA SEPTEMBER 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/23.September.2026.ZOYA.UGC.V1.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/29 Juni 2026.KALPATARU.SHAFIRA.NIUSHA.YAMNA.V10.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/19 Mei 2026.BURNSWICK.SHAFIRA.C.COLLECTION.V19.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/19 Mei 2026.BURNSWICK.SHAFIRA.FIERTE.D.V15.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/19 Mei.2026.BURNSWICK.SHAFIRA.HARRA.V2.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/10 April.2026.HALLA.SHAFIRA.NIUSHA.V6.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/24 25 Youre At SHAFIRA.V4.NOREEN.ALL.COLOR.Ver2.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/24 25 Youre At SHAFIRA V7 NIOMY.BL.LP..M.BLUE.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/24 25 Youre.At.SHAFIRA.x.RABBIT.HABIT.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/20 Febuari 2026.GH.Universal.V5.QUIVIERRA.BLOUSE.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/20 Febuari 2026.GH.Universal.V1.NEVIRA.BLOUSE.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/16 FEBUARI 2026.HALLA.V6.PRIMROSE.&.PEONY.mp4' },
-          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/10 Febuari 2026 BRUNSWICK V13.SYMPHONY.D.&.SAFIYYA.PEONY.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/29.Juni.2026.KALPATARU.SHAFIRA.NIUSHA.YAMNA.V10.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/19.Mei.2026.BURNSWICK.SHAFIRA.C.COLLECTION.V19.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/19.Mei.2026.BURNSWICK.SHAFIRA.FIERTE.D.V15.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/19.Mei.2026.BURNSWICK.SHAFIRA.HARRA.V2.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/10.April.2026.HALLA.SHAFIRA.NIUSHA.V6.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/24.25.Youre.At.SHAFIRA.V4.NOREEN.ALL.COLOR.Ver2.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/24.25.Youre.At.SHAFIRA.V7.NIOMY.BL.LP..M.BLUE.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/24.25.Youre.At.SHAFIRA.x.RABBIT.HABIT.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/20.Febuari.2026.GH.Universal.V5.QUIVIERRA.BLOUSE.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/20.Febuari.2026.GH.Universal.V1.NEVIRA.BLOUSE.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/16.FEBUARI.2026.HALLA.V6.PRIMROSE.&.PEONY.mp4' },
+          { title: 'SOCMED CONTENT SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/10.Febuari.2026.BRUNSWICK.V13.SYMPHONY.D.&.SAFIYYA.PEONY.mp4' },
           { title: 'PROMO CONTENT ZOYA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/PROMO.DESEMBER.25.V3.Offline.mp4' },
           { title: 'WEDDING MILA & ALAM 2025', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/ALAM.MILA.2025.RESIZE.mp4' },
           { title: 'GAHTERING ZOYA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Recap.Mitra.Summit.2025.FINAL.mp4' },
@@ -698,7 +698,7 @@
           { title: 'CATALOGUE SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Darrel.Menswear.mp4' },
           { title: 'CATALOGUE SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Damara.Scarf.mp4' },
           { title: 'CATALOGUE SHAFIRA 2026', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Audrey.Outer.mp4' },
-          { title: 'TEASER NEW COLLECTION ZOYA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/ZOYA -.Teaser.TUTUWUHAN.3.FOOTAGE.RESIZE.mp4' },
+          { title: 'TEASER NEW COLLECTION ZOYA 2025', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/ZOYA.-.Teaser.TUTUWUHAN.3.FOOTAGE.RESIZE.mp4' },
           { title: 'FASHION SHOW SHAFIRA 2024', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Fashion.Show.BSI.20.Juni.2024.mp4' },
           { title: 'CAMPAIGN SHAFIRA 2024', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Campaign.Basic.FINAL.mp4' },
           { title: 'FASHION SHOW SHAFIRA 2024', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/IN2MF.Fasshion.Show..Short.mp4' },
@@ -707,14 +707,14 @@
           { title: 'TEASER NEW COLLECTION SHAFIRA 2024', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Brenda.Set.Teaser.v3.mp4' },
           { title: 'MOVEJUICE - VAPEFEST 2025 DAY 1', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/MOVEJUICE.VAPEFEST.2025Day.1.RESIZE.mp4' },
           { title: 'MOVEJUICE - VAPEFEST 2025 DAY 2', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/MOVEJUICE.VAPEFEST.2025Day.2.RESIZE.mp4' },
-          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA CATALOGUE.2025Rahma.Art.A.V2.RESIZE.mp4' },
-          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA CATALOGUE 2025Rahma.Art.B.Transisi.V2.RESIZE.mp4' },
-          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA CATALOGUE.2025Rahma.Art.B.V2.RESIZE.mp4' },
-          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA CATALOGUE.2025Rahma.Art.C.V2.RESIZE.mp4' },
-          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA CATALOGUE.2025Sisil.Art.A.V2.RESIZE.mp4' },
-          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA CATALOGUE.2025Sisil.Art.B.V2.RESIZE.mp4' },
-          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA CATALOGUE.2025Sisil.Art.C.V2.RESIZE.mp4' },
-          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA CATALOGUE.2025Sisil.Art.D.V2.RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA.CATALOGUE.2025Rahma.Art.A.V2.RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA.CATALOGUE.2025Rahma.Art.B.Transisi.V2.RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA.CATALOGUE.2025Rahma.Art.B.V2.RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA.CATALOGUE.2025Rahma.Art.C.V2.RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA.CATALOGUE.2025Sisil.Art.A.V2.RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA.CATALOGUE.2025Sisil.Art.B.V2.RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA.CATALOGUE.2025Sisil.Art.C.V2.RESIZE.mp4' },
+          { title: 'CATALOGUE AMEENA VOGUISH HIJAB 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/AMEENA.CATALOGUE.2025Sisil.Art.D.V2.RESIZE.mp4' },
           { title: 'MOCI MOTOSPORT - SANTA NIGHT 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/After.Movie.MOCI.v2.RESIZE.mp4' },
           { title: 'MOCI MOTOSPORT - SANTA NIGHT 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Santa.Night.v2.-.reels.RESIZE.mp4' },
           { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/BPOM.AERIAL.mp4' },
@@ -724,22 +724,22 @@
           { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/BPOM.4.mp4' },
           { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/BPOM.5.mp4' },
           { title: 'COMPANY PROFILE BPOM PPOMN 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/BPOM.6.mp4' },
-          { title: 'ENGAGMENT ALIYSSA & RIZKI 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/NEW Ver Engagement 14 November.2024.Aliyssa.&.Rizki.RESIZE.mp4' },
+          { title: 'ENGAGMENT ALIYSSA & RIZKI 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/NEW.Ver.Engagement.14.November.2024.Aliyssa.&.Rizki.RESIZE.mp4' },
           { title: 'RECAP VIDEO - TRADEMARK BANDUNG 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/TRADEMARK.2024.Day.1.RESIZE.mp4' },
           { title: 'RECAP VIDEO - TRADEMARK BANDUNG 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/TRADEMARK.2024.Day.2.RESIZE.mp4' },
           { title: 'RECAP VIDEO - TRADEMARK BANDUNG 2024', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/TRADEMARK.2024.Day.3.RESIZE.mp4' },
-          { title: 'PRODUCT MOTION - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright 2022 - 2023.JL01.1.1.final.RESIZE.mp4' },
-          { title: 'PRODUCT KNOWLADGE - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright 2022.-.2023.L005.Final.RESIZE.mp4' },
-          { title: 'PROMO CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright 2022 -.2023.AS.36.4.RESIZE.mp4' },
-          { title: 'PROMO CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright 2022 -.2023.12.12.YouTube.2.RESIZE.mp4' },
-          { title: 'PROMO CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright 2022.-.2023.12.12.YouTube.RESIZE.mp4' },
-          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright 2022 -.2023.ADS.Ramadhan.Final.RESIZE.mp4' },
-          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright 2022 - 2023 ADS.Idul.Fitri.Final.2.RESIZE.mp4' },
-          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright 2022 -.2023.Dewy.ADS.3.RESIZE.mp4' },
-          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright 2022.-.2023.Inflamed.NEW.RESIZE.mp4' },
-          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright 2022 - 2023.Teaser.ADS.Ramadhan.Final.RESIZE.mp4' },
+          { title: 'PRODUCT MOTION - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright.2022.-.2023.JL01.1.1.final.RESIZE.mp4' },
+          { title: 'PRODUCT KNOWLADGE - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'INHOUSE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright.2022.-.2023.L005.Final.RESIZE.mp4' },
+          { title: 'PROMO CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright.2022.-.2023.AS.36.4.RESIZE.mp4' },
+          { title: 'PROMO CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright.2022.-.2023.12.12.YouTube.2.RESIZE.mp4' },
+          { title: 'PROMO CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright.2022.-.2023.12.12.YouTube.RESIZE.mp4' },
+          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright.2022.-.2023.ADS.Ramadhan.Final.RESIZE.mp4' },
+          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright.2022.-.2023.ADS.Idul.Fitri.Final.2.RESIZE.mp4' },
+          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright.2022.-.2023.Dewy.ADS.3.RESIZE.mp4' },
+          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright.2022.-.2023.Inflamed.NEW.RESIZE.mp4' },
+          { title: 'ADS CONTENT - eBright Skin 2023', tag: 'VIDEO PRODUCTION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/eBright.2022.-.2023.Teaser.ADS.Ramadhan.Final.RESIZE.mp4' },
           { title: 'WEDDING DINDA & MR LIN 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Dinda.&.Mr.Lin.RESIZE.mp4' },
-          { title: 'PRE WEDDING DINDA & MR LIN 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Pra Wedding Dinda.&.Lin.Ping.Hsun.RESIZE.mp4' },
+          { title: 'PRE WEDDING DINDA & MR LIN 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Pra.Wedding.Dinda.&.Lin.Ping.Hsun.RESIZE.mp4' },
           { title: 'WEDDING NADILLA & ARIP 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Nadilla.&.Arip.IG.RESIZE.mp4' },
           { title: 'BIRTHDAY KAZA 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Kaza.Birthday.RESIZE.mp4' },
           { title: 'WEDDING LYDIA & HERU 2022', tag: 'DOCUMENTATION', type: 'FREELANCE', imgUrl: 'https://github.com/faisalhijjaz/portofolio/releases/download/v1.0-media/Lydia.&.Heru.IG.RESIZE.mp4' },
@@ -928,10 +928,10 @@
             images: ["Image/MOOFEAT CATALOGUE 2022 SA602996.jpg",
                "Image/MOOFEAT CATALOGUE 2022 SA602993.jpg",
                "Image/MOOFEAT CATALOGUE 2022 SA603260.jpg",
-               "Image/MOOFEAT CATALOGUE 2022 SA603379.jpgg",
+               "Image/MOOFEAT CATALOGUE 2022 SA603379.jpg",
                "Image/MOOFEAT CATALOGUE 2022 SA603367.jpg",
                "Image/MOOFEAT CATALOGUE 2022 SA603352.jpg",
-               "Image/MOOFEAT CATALOGUE 2022 SA603421.jpg,"] },
+               "Image/MOOFEAT CATALOGUE 2022 SA603421.jpg"] },
           { title: 'CATALOGUE HEDON.INC 2022', tag: 'CATALOGUE', type: '2022',
             imgUrl: "Image/HEDON INC CATALOGUE 2022 SA602517.jpg",
             images: ["Image/HEDON INC CATALOGUE 2022 SA602517.jpg",
@@ -940,10 +940,10 @@
                "Image/HEDON INC CATALOGUE 2022 SA602661.jpg",
                "Image/HEDON INC CATALOGUE 2022 SA602564.jpg",] },
           { title: 'BTS MUSIC VIDEO THE PANTURAS 2021', tag: 'VIDEO PRODUCTION', type: '2021',
-            imgUrl: "IImage/BTS THE PANTURAS 2021SA601044.jpg",
+            imgUrl: "Image/BTS THE PANTURAS 2021SA601044.jpg",
             images: ["Image/BTS THE PANTURAS 2021SA601044.jpg",
                "Image/BTS THE PANTURAS 2021SA601060.jpg",
-               "Image/BTS THE PANTURAS 2021SA601059.jpgg",
+               "Image/BTS THE PANTURAS 2021SA601059.jpg",
                "Image/BTS THE PANTURAS 2021SA601064.jpg",
                "Image/BTS THE PANTURAS 2021SA601071.jpg",
                "Image/BTS THE PANTURAS 2021SA601075.jpg",
@@ -1284,6 +1284,14 @@
 
           const visible = w > 0.5 && x < vw;
           it.el.style.visibility = visible ? 'visible' : 'hidden';
+          const vid = it.el.querySelector('video');
+          if (vid) {
+            if (visible && !reduceMotion && state.page === 'welcome' && !state.detailOpen) {
+              if (vid.paused) vid.play().catch(() => {});
+            } else {
+              if (!vid.paused) vid.pause();
+            }
+          }
           if (!visible) continue;
 
           it.el.style.transform = `translate3d(${x}px,0,0)`;
@@ -1330,7 +1338,8 @@
           if (performance.now() < pinned.until) { hovering = true; return; }
           pinned = null; hovering = false; setCaption(null);
         }
-        if (!pointer) return;
+        if (!pointer || !pointerDirty) return;
+        pointerDirty = false;
         const el = document.elementFromPoint(pointer.x, pointer.y);
         const node = el && el.closest('.welcome-item');
         const hit = node ? items.find(i => i.el === node) : null;
@@ -1338,7 +1347,7 @@
         setCaption(hit ? hit.data : null);
       }
 
-      function reset() { hovering = false; pointer = null; pinned = null; setCaption(null); }
+      function reset() { hovering = false; pointer = null; pinned = null; setCaption(null); items.forEach(it => { const v = it.el.querySelector('video'); if (v && !v.paused) v.pause(); }); }
 
       // Dipanggil tiap frame oleh loop utama (B8)
       function tick(dt) {
@@ -1368,8 +1377,9 @@
         drag = { x: e.clientX, start: target, moved: 0, type: e.pointerType };
         track.classList.add('is-dragging');
       });
+      let pointerDirty = false;
       addEventListener('pointermove', e => {
-        if (e.pointerType === 'mouse') pointer = { x: e.clientX, y: e.clientY };
+        if (e.pointerType === 'mouse') { pointer = { x: e.clientX, y: e.clientY }; pointerDirty = true; }
         if (!drag) return;
         const dx = e.clientX - drag.x;
         drag.moved = Math.max(drag.moved, Math.abs(dx));
