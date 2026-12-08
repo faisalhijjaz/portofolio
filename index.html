@@ -596,8 +596,8 @@
       fotoAcak: false,         // false = hanya file asli kamu (imgUrl / images)
                                // true  = file yang tidak ketemu diganti foto acak (picsum.photos)
 
-      hapusYangKosong: true,   // true  = karya yang filenya tidak ketemu disembunyikan
-                               // false = tetap tampil sebagai kotak warna (placeholder)
+      hapusYangKosong: false,  // true  = karya yang filenya tidak ketemu disembunyikan
+                               // false = tetap tampil sebagai kotak warna (placeholder) saat loading / jaringan lambat
 
       autoSlide: 60,           // kecepatan strip Welcome (piksel per detik, 0 = mati)
       welcomeTengahHP: true,   // HP (layar ≤ 640 px): strip karya Welcome di tengah layar, bukan di bawah
@@ -1132,13 +1132,13 @@
       if (p && p.catch) p.catch(() => {});
     }
 
-    // Lepas decoder hardware video saat tidak tampil di layar (mencegah limit decoder mobile)
+    // Lepas decoder hardware video tanpa memicu error palsu di iOS Safari
     function unloadVideo(v) {
       if (!v) return;
       v.pause();
       if (v.hasAttribute('src')) {
         v.removeAttribute('src');
-        v.load();
+        // Jangan panggil v.load() saat src kosong karena iOS Safari akan memicu error
       }
     }
 
@@ -1185,7 +1185,7 @@
     function captureCanvasFrame(canvas) {
       return new Promise(resolve => {
         const url = canvas.dataset.vsrc;
-        if (!url) return resolve();
+        if (!url) return resolve(false);
 
         const v = document.createElement('video');
         v.muted = true;
@@ -1194,51 +1194,55 @@
         v.setAttribute('muted', '');
         v.setAttribute('playsinline', '');
         v.setAttribute('webkit-playsinline', '');
-        v.preload = 'auto';
+        v.preload = 'metadata';
 
         let done = false;
         const finish = (ok) => {
           if (done) return;
           done = true;
           clearTimeout(timer);
-          if (ok) {
+          if (ok && v.videoWidth && v.videoHeight) {
             const thumb = canvas.closest('.works-thumb');
-            if (thumb && v.videoWidth && v.videoHeight) {
+            if (thumb) {
               thumb.style.setProperty('--ratio', (v.videoWidth / v.videoHeight).toFixed(3));
             }
-            drawVideoToCanvas(v, canvas);
-            canvas.dataset.ready = '1';
+            if (drawVideoToCanvas(v, canvas)) {
+              canvas.dataset.ready = '1';
+            }
           }
           unloadVideo(v);
           resolve(ok);
         };
 
-        const timer = setTimeout(() => finish(v.readyState >= 2), 9000);
+        // Timeout 15 detik untuk jaringan seluler, tanpa menghapus thumbnail jika hanya lambat
+        const timer = setTimeout(() => finish(v.readyState >= 2), 15000);
 
         v.addEventListener('loadedmetadata', () => {
           const thumb = canvas.closest('.works-thumb');
           if (thumb && v.videoWidth && v.videoHeight) {
             thumb.style.setProperty('--ratio', (v.videoWidth / v.videoHeight).toFixed(3));
           }
-          try {
-            if (v.duration && isFinite(v.duration) && v.duration > 0.2) {
-              v.currentTime = Math.min(0.15, v.duration * 0.05);
-            }
-          } catch (e) {}
+          // Di iOS Safari, play() singkat jauh lebih efektif memancing frame pertama daripada seek dini
+          const p = v.play();
+          if (p && p.catch) p.catch(() => {});
         }, { once: true });
 
-        v.addEventListener('seeked', () => finish(true), { once: true });
         v.addEventListener('loadeddata', () => {
-          // Cadangan jika seeked tidak terpanggil di beberapa browser mobile
-          setTimeout(() => finish(true), 120);
+          if ('requestVideoFrameCallback' in v) {
+            v.requestVideoFrameCallback(() => finish(true));
+          } else {
+            setTimeout(() => finish(true), 200);
+          }
         }, { once: true });
 
         v.addEventListener('error', () => {
+          // Abaikan jika error terjadi setelah proses selesai/di-unload
+          if (done || !v.getAttribute('src')) return;
           const { seed, fit, fallback } = canvas.dataset;
           if (fallback) {
             canvas.outerHTML = media(fallback, seed, fit);
           } else if (SETTINGS.hapusYangKosong && hideMissing(canvas)) {
-            // disembunyikan
+            // disembunyikan hanya jika file benar-benar 404/rusak
           } else {
             canvas.outerHTML = placeholder(seed || url);
           }
