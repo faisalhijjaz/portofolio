@@ -1114,8 +1114,8 @@
       const data = `data-seed="${esc(seed)}" data-fit="${fit}"${fallback ? ` data-fallback="${esc(fallback)}"` : ''}`;
       if (/\.(mp4|webm|mov)$/i.test(url)) {
         // still = true (grid Works): tidak autoplay; file diunduh nanti lewat data-src
-        if (still) return `<video class="${fit}" data-src="${src}" ${data} muted loop playsinline preload="metadata"></video>`;
-        return `<video class="${fit}" src="${src}" ${data} autoplay muted loop playsinline></video>`;
+        if (still) return `<video class="${fit}" data-src="${src}" ${data} muted loop playsinline webkit-playsinline preload="auto"></video>`;
+        return `<video class="${fit}" src="${src}#t=0.1" ${data} autoplay muted loop playsinline webkit-playsinline preload="auto"></video>`;
       }
       return `<img class="${fit}" src="${src}" alt="" draggable="false" ${data}${lazy ? ' loading="lazy"' : ''}>`;
     }
@@ -1128,6 +1128,7 @@
       if (!el.dataset || !el.dataset.seed) return;
       const { seed, fit, fallback } = el.dataset;
       if (fallback) { el.outerHTML = media(fallback, seed, fit); return; }
+      if (el.tagName === 'VIDEO') { el.outerHTML = placeholder(seed); return; }
       if (SETTINGS.hapusYangKosong && hideMissing(el)) return;
       el.outerHTML = placeholder(seed);
     }, true);
@@ -1639,9 +1640,12 @@
           if (!en.isIntersecting) return;
           const v = en.target;
           lazyVideo.unobserve(v);
-          if (!v.getAttribute('src')) v.src = v.dataset.src + '#t=0.1';
+          if (!v.getAttribute('src')) {
+            v.src = v.dataset.src + '#t=0.1';
+            v.load();
+          }
         });
-      }, { rootMargin: '400px 0px' });
+      }, { rootMargin: '300px 0px' });
 
       const playing = new Map();                        // video → timer untuk berhenti
       function stopVideo(v) { clearTimeout(playing.get(v)); playing.delete(v); v.pause(); }
