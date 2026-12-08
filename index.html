@@ -1113,9 +1113,9 @@
       const src  = /^https?:/i.test(url) ? esc(url) : esc(encodeURI(url));
       const data = `data-seed="${esc(seed)}" data-fit="${fit}"${fallback ? ` data-fallback="${esc(fallback)}"` : ''}`;
       if (/\.(mp4|webm|mov)$/i.test(url)) {
-        // still = true (grid Works): tidak autoplay; file diunduh nanti lewat data-src
-        if (still) return `<video class="${fit}" data-src="${src}" ${data} muted loop playsinline webkit-playsinline preload="auto"></video>`;
-        return `<video class="${fit}" src="${src}#t=0.1" ${data} autoplay muted loop playsinline webkit-playsinline preload="auto"></video>`;
+        // still = true (grid Works): tidak autoplay; file dimuat bertahap lewat data-src
+        if (still) return `<video class="${fit}" data-src="${src}" ${data} muted loop playsinline webkit-playsinline preload="metadata"></video>`;
+        return `<video class="${fit}" src="${src}" ${data} autoplay muted loop playsinline webkit-playsinline preload="metadata"></video>`;
       }
       return `<img class="${fit}" src="${src}" alt="" draggable="false" ${data}${lazy ? ' loading="lazy"' : ''}>`;
     }
@@ -1128,7 +1128,19 @@
       if (!el.dataset || !el.dataset.seed) return;
       const { seed, fit, fallback } = el.dataset;
       if (fallback) { el.outerHTML = media(fallback, seed, fit); return; }
-      if (el.tagName === 'VIDEO') { el.outerHTML = placeholder(seed); return; }
+      if (el.tagName === 'VIDEO') {
+        const retries = +(el.dataset.retries || 0);
+        const rawSrc = el.dataset.src || el.getAttribute('src');
+        if (retries < 2 && rawSrc) {
+          el.dataset.retries = retries + 1;
+          setTimeout(() => {
+            if (!el.isConnected) return;
+            el.src = rawSrc;
+            el.load();
+          }, 1200 * (retries + 1));
+        }
+        return;
+      }
       if (SETTINGS.hapusYangKosong && hideMissing(el)) return;
       el.outerHTML = placeholder(seed);
     }, true);
@@ -1635,17 +1647,46 @@
 
       // ── Video di grid: diam di frame pertama, lalu diputar bergiliran secara acak ──
       // File video baru diunduh saat mendekati layar (data-src → src)
+      const isTouchDevice = matchMedia('(hover: none)').matches;
+      let loadQueue = [];
+      let activeLoads = 0;
+      const MAX_CONCURRENT_LOADS = isTouchDevice ? 3 : 6;
+
+      function pumpVideoQueue() {
+        while (activeLoads < MAX_CONCURRENT_LOADS && loadQueue.length) {
+          const v = loadQueue.shift();
+          if (!v.isConnected || v.getAttribute('src')) continue;
+          activeLoads++;
+          const done = () => {
+            activeLoads = Math.max(0, activeLoads - 1);
+            pumpVideoQueue();
+          };
+          v.addEventListener('loadeddata', done, { once: true });
+          v.addEventListener('error', done, { once: true });
+          setTimeout(done, 4000);
+          v.src = v.dataset.src;
+          v.load();
+        }
+      }
+
       const lazyVideo = new IntersectionObserver(entries => {
         entries.forEach(en => {
-          if (!en.isIntersecting) return;
           const v = en.target;
-          lazyVideo.unobserve(v);
-          if (!v.getAttribute('src')) {
-            v.src = v.dataset.src + '#t=0.1';
+          if (en.isIntersecting) {
+            if (!v.getAttribute('src') && !loadQueue.includes(v)) {
+              loadQueue.push(v);
+              pumpVideoQueue();
+            }
+            if (!isTouchDevice) lazyVideo.unobserve(v);
+          } else if (isTouchDevice && v.getAttribute('src')) {
+            // Lepas decoder video di mobile saat jauh di luar layar agar Safari tidak kehabisan slot decoder
+            stopVideo(v);
+            loadQueue = loadQueue.filter(item => item !== v);
+            v.removeAttribute('src');
             v.load();
           }
         });
-      }, { rootMargin: '300px 0px' });
+      }, { rootMargin: isTouchDevice ? '150px 0px' : '300px 0px' });
 
       const playing = new Map();                        // video → timer untuk berhenti
       function stopVideo(v) { clearTimeout(playing.get(v)); playing.delete(v); v.pause(); }
@@ -1679,7 +1720,12 @@
         if (w && h) t.style.setProperty('--ratio', (w / h).toFixed(3));
       }
       document.addEventListener('load', e => fitThumb(e.target), true);
-      document.addEventListener('loadedmetadata', e => fitThumb(e.target), true);
+      document.addEventListener('loadedmetadata', e => {
+        fitThumb(e.target);
+        if (e.target.tagName === 'VIDEO' && e.target.paused && e.target.currentTime === 0) {
+          try { e.target.currentTime = 0.1; } catch (err) {}
+        }
+      }, true);
 
       // ── Hover: judul (dissolve) + preview gif/foto mengikuti kursor ──
       let labelText = '';
