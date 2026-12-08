@@ -112,6 +112,10 @@
     .cover   { object-fit: cover; }
     .contain { object-fit: contain; object-position: bottom center; }
 
+    /* Layer poster canvas & video live agar tidak blank di mobile */
+    .vid-poster { z-index: 1; }
+    .vid-live   { z-index: 2; }
+
     /* Placeholder warna — dipakai kalau gambar tidak ketemu */
     .ph {
       position: absolute; inset: -8%;
@@ -176,6 +180,7 @@
     .welcome-item {
       position: absolute; left: 0; bottom: 0;
       overflow: hidden;
+      isolation: isolate;
       will-change: transform, width;
     }
     .welcome-item > a { position: absolute; inset: 0; display: block; }
@@ -233,6 +238,7 @@
       position: relative; display: block;
       height: var(--works-thumb-h); aspect-ratio: var(--ratio, 1);
       overflow: hidden;
+      isolation: isolate;
       background: rgba(127, 127, 127, .12);                    /* cadangan iOS lama */
       background: color-mix(in srgb, var(--ink) 7%, var(--bg));
       transition: opacity .35s;
@@ -1074,6 +1080,7 @@
     const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
     const mod = (a, n) => ((a % n) + n) % n;
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isTouchDevice = () => matchMedia('(hover: none)').matches;
 
     // Angka "acak" yang selalu sama untuk teks yang sama
     function hash(str) {
@@ -1087,7 +1094,7 @@
 
 
     // ═════════════════════════════════════════════
-    // B2. GAMBAR & PLACEHOLDER (rumus sama dengan Rumah_Studio.html)
+    // B2. GAMBAR, VIDEO & PLACEHOLDER
     // ═════════════════════════════════════════════
     const PALETTE = [
       ['#5a3a2a', '#2a1d17', '#c9b49a', '#7d2a22'], ['#e9e4da', '#a8b3b8', '#3b4a55', '#d6c3a8'],
@@ -1105,17 +1112,162 @@
       return `<div class="ph" style="background:${bg}"></div>`;
     }
 
-    // Buat <img> atau <video> dari path.
+    const isVideoUrl = url => /\.(mp4|webm|mov)(\?.*)?$/i.test(String(url || ''));
+
+    // Aktifkan pemutaran video dengan properti wajib mobile (iOS Safari / Android / In-App Browser)
+    function activateVideo(v, url) {
+      if (!v || !url) return;
+      const src = /^https?:/i.test(url) ? url : encodeURI(url);
+      v.muted = true;
+      v.defaultMuted = true;
+      v.playsInline = true;
+      v.setAttribute('muted', '');
+      v.setAttribute('playsinline', '');
+      v.setAttribute('webkit-playsinline', '');
+      if (v.getAttribute('src') !== src) {
+        v.src = src;
+        v.load();
+      }
+      const p = v.play();
+      if (p && p.catch) p.catch(() => {});
+    }
+
+    // Lepas decoder hardware video saat tidak tampil di layar (mencegah limit decoder mobile)
+    function unloadVideo(v) {
+      if (!v) return;
+      v.pause();
+      if (v.hasAttribute('src')) {
+        v.removeAttribute('src');
+        v.load();
+      }
+    }
+
+    // Gambar frame video ke <canvas> sehingga selalu tampil tajam di HP tanpa membebani decoder
+    function drawVideoToCanvas(video, canvas) {
+      if (!video || !canvas || !video.videoWidth || !video.videoHeight) return false;
+      const maxW = 480;
+      const scale = Math.min(1, maxW / video.videoWidth);
+      canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+      try {
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // Antrean pengambilan frame thumbnail untuk grid Works (maks 2 bersamaan di HP)
+    const thumbQueue = [];
+    let thumbActive = 0;
+
+    function enqueueVideoThumb(canvas) {
+      if (!canvas || canvas.dataset.queued) return;
+      canvas.dataset.queued = '1';
+      thumbQueue.push(canvas);
+      pumpThumbQueue();
+    }
+
+    function pumpThumbQueue() {
+      const limit = isTouchDevice() ? 2 : 3;
+      while (thumbActive < limit && thumbQueue.length) {
+        const canvas = thumbQueue.shift();
+        if (!canvas || !canvas.isConnected) continue;
+        thumbActive++;
+        captureCanvasFrame(canvas).finally(() => {
+          thumbActive--;
+          pumpThumbQueue();
+        });
+      }
+    }
+
+    function captureCanvasFrame(canvas) {
+      return new Promise(resolve => {
+        const url = canvas.dataset.vsrc;
+        if (!url) return resolve();
+
+        const v = document.createElement('video');
+        v.muted = true;
+        v.defaultMuted = true;
+        v.playsInline = true;
+        v.setAttribute('muted', '');
+        v.setAttribute('playsinline', '');
+        v.setAttribute('webkit-playsinline', '');
+        v.preload = 'auto';
+
+        let done = false;
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          if (ok) {
+            const thumb = canvas.closest('.works-thumb');
+            if (thumb && v.videoWidth && v.videoHeight) {
+              thumb.style.setProperty('--ratio', (v.videoWidth / v.videoHeight).toFixed(3));
+            }
+            drawVideoToCanvas(v, canvas);
+            canvas.dataset.ready = '1';
+          }
+          unloadVideo(v);
+          resolve(ok);
+        };
+
+        const timer = setTimeout(() => finish(v.readyState >= 2), 9000);
+
+        v.addEventListener('loadedmetadata', () => {
+          const thumb = canvas.closest('.works-thumb');
+          if (thumb && v.videoWidth && v.videoHeight) {
+            thumb.style.setProperty('--ratio', (v.videoWidth / v.videoHeight).toFixed(3));
+          }
+          try {
+            if (v.duration && isFinite(v.duration) && v.duration > 0.2) {
+              v.currentTime = Math.min(0.15, v.duration * 0.05);
+            }
+          } catch (e) {}
+        }, { once: true });
+
+        v.addEventListener('seeked', () => finish(true), { once: true });
+        v.addEventListener('loadeddata', () => {
+          // Cadangan jika seeked tidak terpanggil di beberapa browser mobile
+          setTimeout(() => finish(true), 120);
+        }, { once: true });
+
+        v.addEventListener('error', () => {
+          const { seed, fit, fallback } = canvas.dataset;
+          if (fallback) {
+            canvas.outerHTML = media(fallback, seed, fit);
+          } else if (SETTINGS.hapusYangKosong && hideMissing(canvas)) {
+            // disembunyikan
+          } else {
+            canvas.outerHTML = placeholder(seed || url);
+          }
+          finish(false);
+        }, { once: true });
+
+        v.src = /^https?:/i.test(url) ? url : encodeURI(url);
+        v.load();
+      });
+    }
+
+    // Buat <img>, <canvas>, atau <video> dari path.
     //   fit      = 'cover' / 'contain'
-    //   fallback = gambar cadangan kalau file tidak ketemu (misalnya foto acak)
-    function media(url, seed, fit = 'cover', lazy = false, fallback = '', still = false) {
-      if (!url) return fallback ? media(fallback, seed, fit, lazy, '', still) : placeholder(seed);
+    //   fallback = gambar cadangan kalau file tidak ketemu
+    //   still    = true (grid Works): tampilkan frame via <canvas> agar tidak menyedot decoder HP
+    //   deferred = true (Welcome / Contact): src baru diisi saat elemen tampil di layar
+    function media(url, seed, fit = 'cover', lazy = false, fallback = '', still = false, deferred = false) {
+      if (!url) return fallback ? media(fallback, seed, fit, lazy, '', still, deferred) : placeholder(seed);
       const src  = /^https?:/i.test(url) ? esc(url) : esc(encodeURI(url));
       const data = `data-seed="${esc(seed)}" data-fit="${fit}"${fallback ? ` data-fallback="${esc(fallback)}"` : ''}`;
-      if (/\.(mp4|webm|mov)$/i.test(url)) {
-        // still = true (grid Works): tidak autoplay; file diunduh nanti lewat data-src
-        if (still) return `<video class="${fit}" data-src="${src}" ${data} muted loop playsinline preload="metadata"></video>`;
-        return `<video class="${fit}" src="${src}" ${data} autoplay muted loop playsinline></video>`;
+      if (isVideoUrl(url)) {
+        if (still) {
+          return `<canvas class="${fit} vid-poster" data-vsrc="${src}" ${data}></canvas>`;
+        }
+        if (deferred) {
+          return `<canvas class="${fit} vid-poster" aria-hidden="true"></canvas>` +
+                 `<video class="${fit} vid-live" data-vsrc="${src}" ${data} muted loop playsinline webkit-playsinline preload="metadata"></video>`;
+        }
+        return `<video class="${fit}" src="${src}" ${data} autoplay muted loop playsinline webkit-playsinline preload="auto"></video>`;
       }
       return `<img class="${fit}" src="${src}" alt="" draggable="false" ${data}${lazy ? ' loading="lazy"' : ''}>`;
     }
@@ -1126,6 +1278,8 @@
     addEventListener('error', e => {
       const el = e.target;
       if (!el.dataset || !el.dataset.seed) return;
+      // Abaikan error kosong saat video sengaja di-unload untuk menghemat decoder mobile
+      if (el.tagName === 'VIDEO' && !el.getAttribute('src')) return;
       const { seed, fit, fallback } = el.dataset;
       if (fallback) { el.outerHTML = media(fallback, seed, fit); return; }
       if (SETTINGS.hapusYangKosong && hideMissing(el)) return;
@@ -1156,6 +1310,25 @@
       return `https://picsum.photos/seed/${encodeURIComponent(seed)}/${Math.round(w)}/${Math.round(h)}`;
     }
 
+    // Sentuhan pertama di layar HP → bantu jalankan video yang tertahan aturan autoplay browser
+    ['pointerdown', 'touchstart'].forEach(evt => {
+      addEventListener(evt, () => {
+        if (state.page === 'welcome' && !state.detailOpen) {
+          $$('#welcomeTrack video').forEach(v => {
+            if (v.getAttribute('src') && v.paused) v.play().catch(() => {});
+          });
+        } else if (state.detailOpen) {
+          $$('#detailStage video').forEach(v => {
+            if (v.getAttribute('src') && v.paused) v.play().catch(() => {});
+          });
+        } else if (state.page === 'info') {
+          $$('#contactBg .is-on video').forEach(v => {
+            if (v.getAttribute('src') && v.paused) v.play().catch(() => {});
+          });
+        }
+      }, { passive: true });
+    });
+
 
     // ═════════════════════════════════════════════
     // B3. WELCOME — strip karya
@@ -1177,8 +1350,6 @@
 
       // ── Rasio asli file (lebar / tinggi), dibaca sekali di awal ──
       const naturalRatio = {};
-      // Pilihan rasio: 'auto' (ikut file), 'portrait', 'landscape', 'square', '4:3', '4:5',
-      // atau "lebar:tinggi" lain ('16:9', '9:16', ...) / angka (1.5).
       const RATIO_PRESETS = { portrait: 3 / 4, landscape: 16 / 9, square: 1, '4:3': 4 / 3, '4:5': 4 / 5 };
       function forcedRatio(v) {
         if (typeof v === 'number') return v > 0 ? v : 0;
@@ -1186,30 +1357,52 @@
         const key = v.trim().toLowerCase();
         if (RATIO_PRESETS[key]) return RATIO_PRESETS[key];
         const m = key.match(/^(\d+(?:\.\d+)?)\s*[:\/x]\s*(\d+(?:\.\d+)?)$/);
-        return m ? m[1] / m[2] : 0;            // 'auto' / tidak dikenal → ikut file
+        return m ? m[1] / m[2] : 0;
       }
       const ratioOf = p => forcedRatio(p.ratio) || naturalRatio[p.imgUrl] || 0;
 
       function probe(url) {
         return new Promise(done => {
           if (!url || naturalRatio[url]) return done();
-          const isVideo = /\.(mp4|webm|mov)$/i.test(url);
+          const isVideo = isVideoUrl(url);
           const el = isVideo ? document.createElement('video') : new Image();
-          el.addEventListener(isVideo ? 'loadedmetadata' : 'load', () => {
+          let finished = false;
+          const end = () => {
+            if (finished) return;
+            finished = true;
+            clearTimeout(t);
             const w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight;
             if (w && h) naturalRatio[url] = w / h;
+            if (isVideo) unloadVideo(el);
             done();
-          }, { once: true });
-          el.addEventListener('error', () => done(), { once: true });
-          if (isVideo) { el.preload = 'metadata'; el.muted = true; }
+          };
+          const t = setTimeout(end, 4000);
+          el.addEventListener(isVideo ? 'loadedmetadata' : 'load', end, { once: true });
+          el.addEventListener('error', end, { once: true });
+          if (isVideo) {
+            el.preload = 'metadata';
+            el.muted = true;
+            el.playsInline = true;
+            el.setAttribute('playsinline', '');
+            el.setAttribute('webkit-playsinline', '');
+          }
           el.src = /^https?:/i.test(url) ? url : encodeURI(url);
+          if (isVideo) el.load();
         });
       }
 
-      // Baca semua rasio dulu (maks 3 detik), baru susun strip supaya tidak loncat
+      // Baca rasio dengan antrean terbatas agar koneksi mobile tidak macet
+      async function probeBatch(urls) {
+        const queue = urls.slice();
+        const workers = isTouchDevice() ? 2 : 4;
+        await Promise.all(Array.from({ length: workers }, async () => {
+          while (queue.length) await probe(queue.shift());
+        }));
+      }
+
       function init() {
         const urls = [...new Set(welcomeData.filter(p => !forcedRatio(p.ratio) && p.kind !== 'teks' && p.imgUrl).map(p => p.imgUrl))];
-        Promise.race([Promise.all(urls.map(probe)), new Promise(r => setTimeout(r, 3000))])
+        Promise.race([probeBatch(urls), new Promise(r => setTimeout(r, 3500))])
           .then(() => { build(); layout(); });
       }
 
@@ -1227,6 +1420,8 @@
         const topSpace = Math.max(150, vh * 0.24);
         const cardH = Math.min(vh - topSpace - 24, vh * 0.64, vw * 1.1);
 
+        // Lepas semua decoder video lama sebelum rebuild
+        $$('video', track).forEach(unloadVideo);
         track.innerHTML = '';
         track.style.height = cardH + 'px';
         items = [];
@@ -1247,7 +1442,6 @@
             if (kind === 'objek')     { h = cardH * (0.24 + (hash(seed) % 10) / 100); w = h * (ratioOf(p) || 1.15); }
             else if (kind === 'teks') { h = 70; w = Math.min(150, cardH * 0.4); }
             else {
-              // Tinggi penuh; yang lebar dibatasi supaya tidak memenuhi layar (tinggi ikut mengecil, rata bawah)
               const r = ratioOf(p) || 0.75;
               h = cardH; w = cardH * r;
               const maxW = Math.min(vw * 0.55, cardH * 1.4);
@@ -1262,18 +1456,42 @@
             el.style.top = mid ? Math.round((cardH - h) / 2) + 'px' : '';
             const inner = kind === 'teks'
               ? `<div class="teks-box"><b>${esc(p.title)}</b><span>${esc(p.desc || '')}</span></div>`
-              : (() => { const ph = photoFor(p); return media(ph.url, p.title, kind === 'objek' ? 'contain' : 'cover', false, ph.fallback); })();
+              : (() => {
+                  const ph = photoFor(p);
+                  // deferred = true untuk video supaya hanya yang terlihat di layar yang menyalakan decoder
+                  return media(ph.url, p.title, kind === 'objek' ? 'contain' : 'cover', false, ph.fallback, false, true);
+                })();
             el.innerHTML = p.link ? `<a href="${esc(p.link)}" aria-label="${esc(p.title)}">${inner}</a>` : inner;
-            track.appendChild(el);
 
+            // Simpan frame ke canvas poster & sesuaikan lebar item jika rasio baru terbaca
+            const vid = el.querySelector('video[data-vsrc]');
+            const cvs = el.querySelector('canvas.vid-poster');
+            if (vid) {
+              const syncPoster = () => {
+                if (vid.videoWidth && vid.videoHeight && !naturalRatio[p.imgUrl]) {
+                  naturalRatio[p.imgUrl] = vid.videoWidth / vid.videoHeight;
+                  clearTimeout(rebuildTimer);
+                  rebuildTimer = setTimeout(() => { build(); layout(); }, 150);
+                }
+                if (cvs && vid.readyState >= 2) drawVideoToCanvas(vid, cvs);
+              };
+              vid.addEventListener('loadeddata', syncPoster);
+              vid.addEventListener('timeupdate', () => {
+                if (cvs && !cvs.dataset.painted && vid.readyState >= 2) {
+                  if (drawVideoToCanvas(vid, cvs)) cvs.dataset.painted = '1';
+                }
+              });
+            }
+
+            track.appendChild(el);
             items.push({ el, data: p, x, w, shownW: w });
-            x += w + cardH * (0.1 + (hash(seed + 'g') % 14) / 100);   // jarak acak antar item
+            x += w + cardH * (0.1 + (hash(seed + 'g') % 14) / 100);
           }
         }
         loopLength = x;
       }
 
-      // Posisikan item. Yang sampai di tepi kiri "terjepit": diam di x=0 dan menyempit.
+      // Posisikan item. Hanya video yang terlihat di layar yang memuat src & diputar.
       function layout() {
         if (!loopLength) return;
         const vw = innerWidth;
@@ -1284,12 +1502,12 @@
 
           const visible = w > 0.5 && x < vw;
           it.el.style.visibility = visible ? 'visible' : 'hidden';
-          const vid = it.el.querySelector('video');
+          const vid = it.el.querySelector('video[data-vsrc]');
           if (vid) {
             if (visible && !reduceMotion && state.page === 'welcome' && !state.detailOpen) {
-              if (vid.paused) vid.play().catch(() => {});
+              activateVideo(vid, vid.dataset.vsrc);
             } else {
-              if (!vid.paused) vid.pause();
+              unloadVideo(vid);
             }
           }
           if (!visible) continue;
@@ -1324,7 +1542,7 @@
       }
 
       // HP: ketuk karya → judul muncul & strip berhenti sebentar
-      let pinned = null;   // { data, until }
+      let pinned = null;
       function pinAt(x, y) {
         const el = document.elementFromPoint(x, y);
         const node = el && el.closest('.welcome-item');
@@ -1347,12 +1565,15 @@
         setCaption(hit ? hit.data : null);
       }
 
-      function reset() { hovering = false; pointer = null; pinned = null; setCaption(null); items.forEach(it => { const v = it.el.querySelector('video'); if (v && !v.paused) v.pause(); }); }
+      function reset() {
+        hovering = false; pointer = null; pinned = null; setCaption(null);
+        items.forEach(it => unloadVideo(it.el.querySelector('video')));
+      }
 
       // Dipanggil tiap frame oleh loop utama (B8)
       function tick(dt) {
         const want = (!reduceMotion && !hovering && !drag) ? SETTINGS.autoSlide : 0;
-        speed += (want - speed) * (want ? 0.03 : 0.12);     // pelan saat jalan, cepat saat berhenti
+        speed += (want - speed) * (want ? 0.03 : 0.12);
         if (!want && Math.abs(speed) < 0.5) speed = 0;
         target += speed * dt;
 
@@ -1371,7 +1592,6 @@
         if (key === 'ArrowLeft'  || key === 'ArrowUp')   target -= step;
       }
 
-      // Geser bisa dari mana saja di halaman Welcome (enak di HP)
       addEventListener('pointerdown', e => {
         if (state.page !== 'welcome' || state.detailOpen || e.target.closest('.nav')) return;
         drag = { x: e.clientX, start: target, moved: 0, type: e.pointerType };
@@ -1387,7 +1607,7 @@
       });
       const endDrag = () => { if (drag) setTimeout(() => (drag = null)); track.classList.remove('is-dragging'); };
       addEventListener('pointerup', e => {
-        if (drag && drag.type !== 'mouse' && drag.moved < 6) pinAt(e.clientX, e.clientY);   // ketukan di HP
+        if (drag && drag.type !== 'mouse' && drag.moved < 6) pinAt(e.clientX, e.clientY);
         endDrag();
       });
       addEventListener('pointercancel', endDrag);
@@ -1412,26 +1632,22 @@
       const filtersEl = $('#worksFilters');
       const label     = $('#worksLabel');
       const preview   = $('#worksPreview');
-      const RATIOS    = [0.75, 0.8, 1, 1.33, 1.5, 1.6];   // rasio foto acak
+      const RATIOS    = [0.75, 0.8, 1, 1.33, 1.5, 1.6];
 
-      // Ratakan projectsData jadi satu daftar
       const all = Object.keys(projectsData).flatMap(cat =>
         ['client', 'personal'].flatMap(group =>
           (projectsData[cat][group] || []).map(p => ({ ...p, cat, group }))
         )
       );
 
-      // Filter tiap project: 'Film' / 'Image' / … (dari worksFilters atau p.filter)
       const filterOf = w => w.filter
         || Object.keys(worksFilters).find(f => worksFilters[f].includes(w.cat))
         || '';
 
-      // Siapkan gambar tiap project.
-      // shot = { url (kecil), big (besar), ratio, altUrl/altBig (cadangan) }
       function randomShot(seed, ratio) {
         return { ratio, url: randomPhoto(seed, 300 * ratio, 300), big: randomPhoto(seed, 1200 * ratio, 1200) };
       }
-      // Set tempat: set: 'outdoor' / 'indoor' di karya, atau lewat daftar judul di SETTINGS.setTempat
+
       const SET_KEYS = ['Outdoor', 'Indoor'];
       function setOf(w) {
         const own = String(w.set || '').trim().toLowerCase();
@@ -1441,7 +1657,6 @@
         return SET_KEYS.find(k => ((SETTINGS.setTempat || {})[k] || []).some(t => title.includes(String(t).toLowerCase()))) || '';
       }
 
-      // Tanggal karya: date: '2026-09-25' / '2026-09', atau dibaca dari nama file ("25 September 2026 ...")
       const BULAN = { januari: 0, februari: 1, febuari: 1, maret: 2, april: 3, mei: 4, juni: 5, juli: 6,
                       agustus: 7, september: 8, oktober: 9, november: 10, desember: 11 };
       function dateOf(w, file) {
@@ -1450,46 +1665,50 @@
         const bln = m && BULAN[m[2].toLowerCase()];
         return bln !== undefined && m ? new Date(+m[3], bln, +m[1]).getTime() : 0;
       }
+
       all.forEach((w, i) => {
         w.id = i;
         w.time = dateOf(w, w.imgUrl || (w.images && w.images[0]));
         w.set = setOf(w);
         const files = (w.images && w.images.length ? w.images : [w.imgUrl]).filter(Boolean);
 
-        // 1. File asli (dengan foto acak sebagai cadangan kalau fotoAcak = true)
         w.shots = files.map((f, k) => {
           const alt = SETTINGS.fotoAcak ? randomShot(w.title + '-' + k, RATIOS[hash(w.title + k) % RATIOS.length]) : null;
           return { ratio: null, url: f, big: f, altUrl: alt ? alt.url : '', altBig: alt ? alt.big : '' };
         });
-
       });
 
       let filter = 'All';
       let visible = [];
 
-      // ── Tombol filter: All / Film / Image ──
       function renderFilters() {
         filtersEl.innerHTML = ['All', ...Object.keys(worksFilters)].map(f =>
           `<button data-filter="${esc(f)}" class="${f === filter ? 'is-active' : ''}" aria-pressed="${f === filter}">${esc(f)}</button>`
         ).join('');
       }
 
-      // ── Grid ──
+      function bindGridMedia() {
+        $$('.works-thumb img', grid).forEach(img => img.complete && fitThumb(img));
+        $$('.works-thumb canvas[data-vsrc]', grid).forEach(c => lazyVideo.observe(c));
+      }
+
       function renderGrid() {
+        stopAllVideos();
+        thumbQueue.length = 0;
+
         if (SETTINGS.hapusYangKosong && !SETTINGS.fotoAcak) all.forEach(w => { if (!w.shots.length) w.missing = true; });
         visible = all.filter(w => !w.missing && (filter === 'All' || filterOf(w) === filter));
         if (mixedFilter() && SETTINGS.urutkanAll === 'acak') return renderAllMixed();
         if (filter === 'All' && SETTINGS.urutkanAll !== 'manual') {
           const dir = SETTINGS.urutkanAll === 'terlama' ? 1 : -1;
           visible = visible.map((w, i) => ({ w, i }))
-            .sort((a, b) => (!a.w.time - !b.w.time) || (a.w.time - b.w.time) * dir || a.i - b.i)   // tanpa tanggal → paling akhir
+            .sort((a, b) => (!a.w.time - !b.w.time) || (a.w.time - b.w.time) * dir || a.i - b.i)
             .map(x => x.w);
         }
         if (!visible.length) {
           grid.innerHTML = `<p class="works-empty">Belum ada karya di kategori ini.</p>`;
           return;
         }
-        // Satu baris per project, berisi semua gambarnya.
         grid.innerHTML = visible.map(w => `
           <div class="works-row${w.shots.length > 1 ? ' is-multi' : ''}">
             ${w.shots.map((s, i) => `
@@ -1498,11 +1717,9 @@
                 ${media(s.url || '', w.title + '-' + i, 'cover', true, s.altUrl || '', true)}
               </button>`).join('')}
           </div>`).join('');
-        $$('.works-thumb img', grid).forEach(img => img.complete && fitThumb(img));   // yang sudah ter-cache
-        $$('.works-thumb video[data-src]', grid).forEach(v => lazyVideo.observe(v));
+        bindGridMedia();
       }
 
-      // Gambar ulang dengan fade
       function render(fade = true) {
         clearFocus();
         if (!fade || reduceMotion) return renderGrid();
@@ -1523,14 +1740,12 @@
       });
 
       // ── All: foto & video bercampur acak, warna/tone yang mirip berdampingan ──
-      // Warna rata-rata tiap gambar / frame pertama video dibaca sekali (disimpan di browser),
-      // lalu disusun: mulai dari satu karya acak, berikutnya dipilih acak dari yang warnanya paling dekat.
       const toneCache = (() => { try { return JSON.parse(localStorage.getItem('fh-tone') || '{}'); } catch (e) { return {}; } })();
       const toneCanvas = document.createElement('canvas');
       toneCanvas.width = toneCanvas.height = 12;
       const toneCtx = toneCanvas.getContext('2d', { willReadFrequently: true });
 
-      function toLab(r, g, b) {                         // RGB → Lab, supaya jarak warna mirip penglihatan manusia
+      function toLab(r, g, b) {
         const lin = c => { c /= 255; return c > 0.04045 ? Math.pow((c + 0.055) / 1.055, 2.4) : c / 12.92; };
         const R = lin(r), G = lin(g), B = lin(b);
         const X = (R * 0.4124 + G * 0.3576 + B * 0.1805) / 0.95047;
@@ -1546,19 +1761,19 @@
           let r = 0, g = 0, b = 0;
           for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
           return toLab(r / n, g / n, b / n);
-        } catch (e) { return null; }                    // dibuka lewat file:// → kanvas terkunci, pakai Live Server
+        } catch (e) { return null; }
       }
       function probeTone(url) {
         if (toneCache[url]) return Promise.resolve(toneCache[url]);
         return new Promise(done => {
-          const isVideo = /\.(mp4|webm|mov)$/i.test(url);
+          const isVideo = isVideoUrl(url);
           const el = isVideo ? document.createElement('video') : new Image();
           let finished = false;
           const end = lab => {
             if (finished) return;
             finished = true; clearTimeout(timer);
             if (lab) toneCache[url] = lab;
-            if (isVideo) { el.removeAttribute('src'); el.load(); }       // lepas decoder video
+            if (isVideo) unloadVideo(el);
             done(lab);
           };
           const timer = setTimeout(() => end(null), 5000);
@@ -1568,7 +1783,7 @@
           el.src = (/^https?:/i.test(url) ? url : encodeURI(url)) + (isVideo ? '#t=0.1' : '');
         });
       }
-      async function probeAll(urls, limit = 4) {        // beberapa file sekaligus saja, supaya tidak berat
+      async function probeAll(urls, limit = 3) {
         const queue = urls.slice();
         await Promise.all(Array.from({ length: limit }, async () => { while (queue.length) await probeTone(queue.shift()); }));
       }
@@ -1587,13 +1802,13 @@
             out.push(cur);
           }
         }
-        items.filter(x => !x.lab).forEach(x => out.splice(Math.floor(Math.random() * (out.length + 1)), 0, x));   // tanpa warna: selip acak
+        items.filter(x => !x.lab).forEach(x => out.splice(Math.floor(Math.random() * (out.length + 1)), 0, x));
         return out;
       }
 
       let allGroups = null, preparing = false;
       const mixedFilter = () => filter === 'All';
-      function prepareAll() {                           // dijalankan sekali saat halaman Works dibuka
+      function prepareAll() {
         if (allGroups || preparing) return;
         preparing = true;
         grid.innerHTML = '<p class="works-empty">Menyusun…</p>';
@@ -1602,14 +1817,16 @@
         const urls = [...new Set(items.map(x => x.url))];
         Promise.race([probeAll(urls), new Promise(r => setTimeout(r, 6000))]).then(() => {
           items.forEach(x => { x.lab = toneCache[x.url] || null; });
-          // Satu kelompok per set tempat (Outdoor, Indoor, tanpa set); tiap kelompok disusun acak menurut warna
           allGroups = [...SET_KEYS, ''].map(name => ({ name, list: orderByTone(items.filter(x => x.w.set === name)) })).filter(g => g.list.length);
           preparing = false;
           try { localStorage.setItem('fh-tone', JSON.stringify(toneCache)); } catch (e) {}
           if (mixedFilter()) renderGrid();
         });
       }
-      function onOpen() { if (mixedFilter() && SETTINGS.urutkanAll === 'acak' && !allGroups) renderGrid(); }
+      function onOpen() {
+        if (mixedFilter() && SETTINGS.urutkanAll === 'acak' && !allGroups) renderGrid();
+        pumpThumbQueue();
+      }
 
       function renderAllMixed() {
         if (!allGroups) {
@@ -1617,9 +1834,9 @@
           return;
         }
         const groups = allGroups.map(g => ({ name: g.name, list: g.list.filter(x => !x.w.missing) })).filter(g => g.list.length);
-        visible = [...new Set(groups.flatMap(g => g.list.map(x => x.w)))];     // urutan project untuk navigasi di Detail
+        visible = [...new Set(groups.flatMap(g => g.list.map(x => x.w)))];
         if (!groups.length) { grid.innerHTML = `<p class="works-empty">Belum ada karya di kategori ini.</p>`; return; }
-        grid.innerHTML = groups.map(g =>                                       // hanya urutan, tanpa judul: Outdoor → Indoor → tanpa set
+        grid.innerHTML = groups.map(g =>
           g.list.map(({ w, i }) => {
             const s = w.shots[i];
             return `<button class="works-thumb" style="--ratio:${s.ratio || 1}" data-id="${w.id}" data-i="${i}"
@@ -1628,46 +1845,62 @@
               </button>`;
           }).join('')
         ).join('');
-        $$('.works-thumb img', grid).forEach(img => img.complete && fitThumb(img));
-        $$('.works-thumb video[data-src]', grid).forEach(v => lazyVideo.observe(v));
+        bindGridMedia();
       }
 
-      // ── Video di grid: diam di frame pertama, lalu diputar bergiliran secara acak ──
-      // File video baru diunduh saat mendekati layar (data-src → src)
+      // ── Thumbnail video: ambil frame ke canvas saat masuk layar, lalu putar bergiliran ──
       const lazyVideo = new IntersectionObserver(entries => {
         entries.forEach(en => {
           if (!en.isIntersecting) return;
-          const v = en.target;
-          lazyVideo.unobserve(v);
-          if (!v.getAttribute('src')) v.src = v.dataset.src + '#t=0.1';
+          const c = en.target;
+          lazyVideo.unobserve(c);
+          enqueueVideoThumb(c);
         });
-      }, { rootMargin: '400px 0px' });
+      }, { rootMargin: '300px 0px' });
 
-      const playing = new Map();                        // video → timer untuk berhenti
-      function stopVideo(v) { clearTimeout(playing.get(v)); playing.delete(v); v.pause(); }
-      function stopAllVideos() { [...playing.keys()].forEach(stopVideo); }
-      function onScreen(v) {
-        const r = v.getBoundingClientRect();
+      // Hanya 1-2 thumbnail aktif yang memakai elemen <video> asli di atas <canvas>
+      const playing = new Map();                        // thumb → { video, timer }
+      function stopThumbVideo(thumb) {
+        const entry = playing.get(thumb);
+        if (!entry) return;
+        clearTimeout(entry.timer);
+        playing.delete(thumb);
+        unloadVideo(entry.video);
+        entry.video.remove();
+      }
+      function stopAllVideos() { [...playing.keys()].forEach(stopThumbVideo); }
+      function onScreen(el) {
+        const r = el.getBoundingClientRect();
         return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
       }
       function pickVideo() {
-        setTimeout(pickVideo, 800 + Math.random() * 800);
-        let max = SETTINGS.videoSerentak ?? 3;
-        if (matchMedia('(hover: none)').matches) max = Math.min(max, 2);      // HP: lebih hemat
+        setTimeout(pickVideo, 900 + Math.random() * 800);
+        let max = SETTINGS.videoSerentak ?? 1;
+        if (isTouchDevice()) max = Math.min(max, 1);    // HP: cukup 1 video hidup agar hemat decoder
         if (!max || reduceMotion || document.hidden || state.page !== 'works' || state.detailOpen) return stopAllVideos();
-        playing.forEach((_, v) => { if (!v.isConnected || !onScreen(v)) stopVideo(v); });
+        playing.forEach((_, thumb) => { if (!thumb.isConnected || !onScreen(thumb)) stopThumbVideo(thumb); });
         if (playing.size >= max) return;
-        const pool = $$('.works-thumb video', grid).filter(v => v.getAttribute('src') && !playing.has(v) && onScreen(v));
+
+        const pool = $$('.works-thumb', grid).filter(t => {
+          const c = t.querySelector('canvas[data-vsrc]');
+          return c && c.dataset.ready === '1' && !playing.has(t) && onScreen(t);
+        });
         if (!pool.length) return;
-        const v = pool[Math.floor(Math.random() * pool.length)];
+
+        const thumb = pool[Math.floor(Math.random() * pool.length)];
+        const c = thumb.querySelector('canvas[data-vsrc]');
+        const v = document.createElement('video');
+        v.className = 'cover vid-live';
+        v.loop = true;
+        thumb.appendChild(v);
+        activateVideo(v, c.dataset.vsrc);
+
         const [a, b] = SETTINGS.videoDurasi || [3, 6];
-        v.play().catch(() => {});
-        playing.set(v, setTimeout(() => stopVideo(v), (a + Math.random() * (b - a)) * 1000));
+        const timer = setTimeout(() => stopThumbVideo(thumb), (a + Math.random() * (b - a)) * 1000);
+        playing.set(thumb, { video: v, timer });
       }
       pickVideo();
 
-      // Lebar thumbnail mengikuti ukuran asli file
-      // (event load tidak sampai ke window, jadi dipasang di document)
       function fitThumb(el) {
         const t = el.closest && el.closest('.works-thumb');
         if (!t) return;
@@ -1677,7 +1910,7 @@
       document.addEventListener('load', e => fitThumb(e.target), true);
       document.addEventListener('loadedmetadata', e => fitThumb(e.target), true);
 
-      // ── Hover: judul (dissolve) + preview gif/foto mengikuti kursor ──
+      // ── Hover (desktop): judul (dissolve) + preview mengikuti kursor ──
       let labelText = '';
       function showLabel(text) {
         if (text !== labelText) {
@@ -1686,7 +1919,7 @@
           label.innerHTML = [...text].map(c =>
             `<span style="--d:${(Math.random() * (reduceMotion ? 0 : .35)).toFixed(2)}s">${c === ' ' ? '&nbsp;' : esc(c)}</span>`
           ).join('');
-          label.offsetWidth;                    // reset supaya animasi mulai dari awal
+          label.offsetWidth;
         }
         label.classList.add('is-on');
       }
@@ -1695,13 +1928,15 @@
       function showPreview(thumb) {
         if (thumb === shownThumb) return;
         shownThumb = thumb;
+        $$('video', preview).forEach(unloadVideo);
         const w = all[thumb.dataset.id], i = +thumb.dataset.i, s = w.shots[i];
         preview.style.setProperty('--ratio', thumb.style.getPropertyValue('--ratio') || 1.6);
         preview.innerHTML = `<div>${media(s.big, w.title + '-' + i, 'cover', false, s.altBig)}</div>`;
+        const pv = preview.querySelector('video');
+        if (pv) activateVideo(pv, s.big);
         preview.classList.add('is-on');
       }
 
-      // Posisi label & preview mengikuti kursor dengan sedikit "telat" supaya halus
       let tx = 0, ty = 0, cx = 0, cy = 0, following = false;
       function follow() {
         cx += (tx - cx) * 0.22;
@@ -1709,7 +1944,7 @@
         const pw = preview.offsetWidth, ph = preview.offsetHeight;
         const x = clamp(cx + 18, 8, innerWidth - Math.max(pw, label.offsetWidth) - 8);
         const y = clamp(cy + 18, 8, innerHeight - ph - 8);
-        label.style.transform   = `translate(${x}px, ${y - 20}px)`;   // judul di atas preview
+        label.style.transform   = `translate(${x}px, ${y - 20}px)`;
         preview.style.transform = `translate(${x}px, ${y}px)`;
         if (following) requestAnimationFrame(follow);
       }
@@ -1719,13 +1954,14 @@
         $$('.works-thumb.is-focus', grid).forEach(t => t.classList.remove('is-focus'));
         label.classList.remove('is-on');
         labelText = '';
+        $$('video', preview).forEach(unloadVideo);
         preview.classList.remove('is-on');
         shownThumb = null;
         following = false;
       }
 
       grid.addEventListener('pointermove', e => {
-        if (e.pointerType === 'touch') return;          // HP: tanpa hover, langsung ketuk
+        if (e.pointerType === 'touch') return;
         const thumb = e.target.closest('.works-thumb');
         if (!thumb) return clearFocus();
         tx = e.clientX; ty = e.clientY;
@@ -1740,10 +1976,12 @@
       grid.addEventListener('pointerleave', clearFocus);
       grid.addEventListener('click', e => {
         const t = e.target.closest('.works-thumb');
-        if (t) Detail.open(visible, +t.dataset.id, +t.dataset.i);
+        if (t) {
+          stopAllVideos(); // Bebaskan decoder grid sebelum membuka Detail di HP
+          Detail.open(visible, +t.dataset.id, +t.dataset.i);
+        }
       });
 
-      // Untuk gambar latar kontak di Info
       const firstShots = n => all.slice(0, n).map(w => ({ url: w.shots[0] && w.shots[0].big, alt: w.shots[0] && w.shots[0].altBig, seed: w.title }));
 
       function markMissing(id) {
@@ -1752,12 +1990,12 @@
         if (!visible.length) grid.innerHTML = `<p class="works-empty">Belum ada karya di kategori ini.</p>`;
       }
 
-      return { renderFilters, render, clearFocus, firstShots, markMissing, onOpen };
+      return { renderFilters, render, clearFocus, firstShots, markMissing, onOpen, stopAllVideos };
     })();
 
 
     // ═════════════════════════════════════════════
-    // B5. DETAIL — gambar besar, scroll untuk lanjut
+    // B5. DETAIL — gambar & video besar
     // ═════════════════════════════════════════════
     const Detail = (() => {
       const box     = $('#detail');
@@ -1765,7 +2003,7 @@
       const titleEl = $('#detailTitle');
       const countEl = $('#detailCount');
 
-      let seq = [];            // semua gambar berurutan: { w, s, k }
+      let seq = [];
       let pos = 0;
       let locked = false;
       let lastFocus = null;
@@ -1774,6 +2012,7 @@
         seq = list.filter(w => !w.missing).flatMap(w => w.shots.map((s, k) => ({ w, s, k })));
         pos = Math.max(0, seq.findIndex(x => x.w.id === id && x.k === i));
         lastFocus = document.activeElement;
+        $$('video', stage).forEach(unloadVideo);
         stage.innerHTML = '';
         state.detailOpen = true;
         box.classList.add('is-open');
@@ -1786,22 +2025,24 @@
         if (!state.detailOpen) return;
         state.detailOpen = false;
         box.classList.remove('is-open');
+        $$('video', stage).forEach(unloadVideo);
         setTimeout(() => { if (!state.detailOpen) stage.innerHTML = ''; }, 450);
         if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
       }
 
-      // dir: 1 = maju (naik dari bawah), -1 = mundur, 0 = tanpa animasi
       function show(dir) {
         const it = seq[pos];
         titleEl.textContent = it.w.title;
         countEl.textContent = `${it.k + 1} / ${it.w.shots.length}`;
 
-        // Foto acak: bingkai ikut rasio foto. File asli: object-fit contain.
         const frameStyle = it.s.ratio
           ? ` style="aspect-ratio:${it.s.ratio};height:auto;width:min(80vw,calc(72vh*${it.s.ratio}))"` : '';
         const slide = document.createElement('div');
         slide.className = 'detail-slide';
         slide.innerHTML = `<div class="detail-frame"${frameStyle}>${media(it.s.big, it.w.title + '-' + it.k, it.s.ratio ? 'cover' : 'contain', false, it.s.altBig)}</div>`;
+
+        const vid = slide.querySelector('video');
+        if (vid) activateVideo(vid, it.s.big);
 
         const move = reduceMotion ? 0 : 100;
         if (dir) {
@@ -1809,6 +2050,7 @@
           if (reduceMotion) slide.style.opacity = 0;
         }
         const old = [...stage.children];
+        old.forEach(o => $$('video', o).forEach(unloadVideo));
         stage.appendChild(slide);
 
         requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -1826,13 +2068,21 @@
         if (locked || !seq.length) return;
         locked = true;
         setTimeout(() => (locked = false), reduceMotion ? 300 : 850);
-        pos = mod(pos + step, seq.length);     // habis → project berikutnya, lalu muter
+        pos = mod(pos + step, seq.length);
         show(step);
       }
 
       $('#detailClose').addEventListener('click', close);
       $('#detailName').addEventListener('click', close);
-      stage.addEventListener('click', () => go(1));
+      stage.addEventListener('click', () => {
+        // Jika video di HP tertahan Low Power Mode, ketuk pertama akan memutarnya
+        const activeVid = stage.lastElementChild && stage.lastElementChild.querySelector('video');
+        if (activeVid && activeVid.paused) {
+          activeVid.play().catch(() => go(1));
+          return;
+        }
+        go(1);
+      });
 
       // Swipe di HP
       let swipeY = null;
@@ -1860,21 +2110,19 @@
         const key = String(v || '').trim().toLowerCase();
         if (P[key]) return P[key];
         const m = key.match(/^(\d+(?:\.\d+)?)\s*[:\/x]\s*(\d+(?:\.\d+)?)$/);
-        return m ? m[1] / m[2] : 0;                               // 'auto' / tidak dikenal → ikut file
+        return m ? m[1] / m[2] : 0;
       }
 
       function render() {
-        // Judul + bio
         const [line1, line2] = infoData.headline;
         $('#infoHeadline').innerHTML =
           `<span class="line"><span>${esc(line1)}</span></span>` +
           (line2 ? `<span class="line"><span>${esc(line2)}</span></span>` : '');
         $('#infoText').innerHTML = infoData.bio.map(p => `<p>${esc(p)}</p>`).join('');
 
-        // Foto: disembunyikan kalau kosong atau file tidak ketemu
         const photo = $('#infoPhoto'), photoImg = photo.querySelector('img'), mainEl = photo.closest('.info-bio-main');
         if (infoData.photo) {
-          const fixed = photoRatio(infoData.photoRatio);          // 0 = 'auto' → ikut rasio file
+          const fixed = photoRatio(infoData.photoRatio);
           if (fixed) photo.style.setProperty('--r', fixed);
           const [mw, mh] = infoData.photoMax || [54, 82];
           photo.style.setProperty('--pw', mw + 'vw'); photo.style.setProperty('--ph', mh + 'svh');
@@ -1885,7 +2133,6 @@
           photo.hidden = false; mainEl.classList.add('has-photo');
         } else { photo.hidden = true; mainEl.classList.remove('has-photo'); }
 
-        // Daftar kolom kanan
         const lists = [...infoData.lists];
         if (directorsData.length) lists.push({ title: infoData.peopleTitle, items: directorsData.map(d => d.name) });
         const reveal = text => `<span class="reveal"><span>${esc(text)}</span></span>`;
@@ -1895,7 +2142,6 @@
             <ul>${l.items.map(i => `<li>${reveal(i)}</li>`).join('')}</ul>
           </div>`).join('');
 
-        // Klien
         $('#clientsTitle').textContent = infoData.clientsTitle;
         $('#clientsSub').textContent = infoData.clientsSub;
         const clients = infoData.clients.length ? infoData.clients : collaboratorsData;
@@ -1904,13 +2150,12 @@
                  class="${(c.warna || SETTINGS.logoWarna) === 'putih' ? 'is-white' : ''}">`
           : `<span class="word">${esc(c.name)}</span>`}</li>`).join('');
         $$('#clientsLogos img').forEach(img => img.addEventListener('error', () => {
-          const word = document.createElement('span');    // logo gagal → tulis nama
+          const word = document.createElement('span');
           word.className = 'word';
           word.textContent = img.dataset.name;
           img.replaceWith(word);
         }));
 
-        // Kontak
         $('#contactHead').textContent = infoData.contactHead;
         $('#contactNote').textContent = infoData.contactNote;
         $('#contactLinks').innerHTML = infoData.links.map(l =>
@@ -1919,13 +2164,13 @@
         const bgList = infoData.contactMedia.length
           ? infoData.contactMedia.map(u => ({ url: u, seed: u }))
           : Works.firstShots(8);
+        // deferred = true agar video latar kontak tidak menyedot decoder sebelum halaman About dibuka
         $('#contactBg').innerHTML = bgList.map((b, i) =>
-          `<div class="${i === 0 ? 'is-on' : ''}">${media(b.url, b.seed, 'cover', i > 0, b.alt)}</div>`).join('');
+          `<div class="${i === 0 ? 'is-on' : ''}">${media(b.url, b.seed, 'cover', i > 0, b.alt, false, true)}</div>`).join('');
 
         watchReveal();
       }
 
-      // ── Teks kanan: animasi masuk saat muncul dari bawah, reset saat keluar lewat bawah ──
       const observer = new IntersectionObserver(entries => {
         let n = 0;
         entries
@@ -1941,7 +2186,6 @@
       }, { root: page, rootMargin: '0px 0px -8% 0px' });
       function watchReveal() { $$('.info-lists h2, .info-lists li', page).forEach(el => observer.observe(el)); }
 
-      // ── Teks kanan: memudar saat mendekati atas / bawah layar ──
       let queued = false;
       function fadeLists() {
         queued = false;
@@ -1949,8 +2193,8 @@
         $$('.info-lists h2, .info-lists li', page).forEach(el => {
           const r = el.getBoundingClientRect();
           const mid = r.top + r.height / 2;
-          const fromTop    = (mid - vh * 0.08) / (vh * 0.3);    // pudar di 30% atas
-          const fromBottom = (vh * 0.95 - mid) / (vh * 0.25);   // pudar di 25% bawah
+          const fromTop    = (mid - vh * 0.08) / (vh * 0.3);
+          const fromBottom = (vh * 0.95 - mid) / (vh * 0.25);
           el.style.opacity = clamp(Math.min(fromTop, fromBottom), 0, 1).toFixed(3);
         });
       }
@@ -1959,7 +2203,19 @@
       }, { passive: true });
       addEventListener('resize', () => state.page === 'info' && fadeLists());
 
-      // ── Latar kontak berganti tiap 3 detik (hanya saat Info terbuka) ──
+      function syncContactBg() {
+        const layers = [...$('#contactBg').children];
+        layers.forEach((layer, idx) => {
+          const vid = layer.querySelector('video[data-vsrc]');
+          if (!vid) return;
+          if (state.page === 'info' && idx === bgIndex) {
+            activateVideo(vid, vid.dataset.vsrc);
+          } else {
+            unloadVideo(vid);
+          }
+        });
+      }
+
       let bgIndex = 0;
       setInterval(() => {
         if (state.page !== 'info' || reduceMotion) return;
@@ -1968,11 +2224,13 @@
         layers[bgIndex].classList.remove('is-on');
         bgIndex = (bgIndex + 1) % layers.length;
         layers[bgIndex].classList.add('is-on');
+        syncContactBg();
       }, 3000);
 
-      function onOpen() { page.scrollTop = 0; requestAnimationFrame(fadeLists); }
+      function onOpen() { page.scrollTop = 0; requestAnimationFrame(fadeLists); syncContactBg(); }
+      function onClose() { $$('#contactBg video').forEach(unloadVideo); }
 
-      return { render, onOpen };
+      return { render, onOpen, onClose };
     })();
 
 
@@ -2001,7 +2259,7 @@
     function setPage() {
       const fromHash = location.hash.slice(1);
       const next = PAGES.includes(fromHash) ? fromHash : 'welcome';
-      if (next === 'info' && state.page !== 'info') { pageBeforeInfo = state.page; Info.onOpen(); }
+      if (next === 'info' && state.page !== 'info') pageBeforeInfo = state.page;
 
       state.page = next;
       document.body.dataset.page = next;
@@ -2013,7 +2271,8 @@
 
       Detail.close();
       if (next !== 'welcome') Welcome.reset();
-      if (next !== 'works') Works.clearFocus(); else Works.onOpen();
+      if (next !== 'works') { Works.clearFocus(); Works.stopAllVideos(); } else Works.onOpen();
+      if (next === 'info') Info.onOpen(); else Info.onClose();
     }
     addEventListener('hashchange', setPage);
     $('#infoClose').addEventListener('click', () => { location.hash = '#' + pageBeforeInfo; });
@@ -2028,7 +2287,6 @@
         e.preventDefault();
         Welcome.onWheel(delta);
       }
-      // Works & Info: scroll biasa
     }, { passive: false });
 
     // Keyboard
@@ -2043,7 +2301,7 @@
       if (state.page === 'welcome') Welcome.onKey(e.key);
     });
 
-    // Loop animasi (strip Welcome hanya jalan saat halamannya terbuka)
+    // Loop animasi
     let lastTime = performance.now();
     function loop(now) {
       const dt = Math.min(64, now - lastTime) / 1000;
