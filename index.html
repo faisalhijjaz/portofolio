@@ -59,12 +59,9 @@
       --works-thumb-h:   clamp(140px, 14vw, 230px);   /* tinggi thumbnail */
       --works-gap-x:     20px;                      /* jarak kiri-kanan antar thumbnail */
       --works-gap-y:     clamp(28px, 4vh, 48px);    /* jarak antar baris */
-      --works-preview-w: clamp(240px, 26vw, 400px); /* lebar preview saat hover */
 
       color-scheme: light;
       box-sizing: border-box;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
     }
     /* Mode gelap (ikut setelan perangkat, atau tombol ◐ di Works) */
     @media (prefers-color-scheme: dark) {
@@ -78,7 +75,7 @@
        ═════════════════════════════════════════════ */
     *, *::before, *::after { box-sizing: inherit; margin: 0; padding: 0; }
     html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
-    html, body { height: 100%; }
+    html, body { width: 100%; height: 100%; min-height: 100dvh; }
     body {
       overflow: hidden;
       background: var(--bg);
@@ -137,13 +134,13 @@
     /* Bagian yang tampil/sembunyi tergantung halaman aktif.
        body punya atribut data-page="welcome" / "works" / "info". */
     .page {
-      opacity: 0; visibility: hidden;
+      opacity: 0; visibility: hidden; pointer-events: none;
       transition: opacity .45s, visibility 0s .45s;
     }
     body[data-page="welcome"] .page-welcome,
     body[data-page="works"]   .page-works,
     body[data-page="info"]    .page-info {
-      opacity: 1; visibility: visible;
+      opacity: 1; visibility: visible; pointer-events: auto;
       transition: opacity .45s;
     }
     body[data-page="welcome"] { touch-action: none; }
@@ -185,7 +182,7 @@
     }
     .welcome-item > a { position: absolute; inset: 0; display: block; }
     .welcome-item.card,
-    .welcome-item.landscape { background: #ececec; }
+    .welcome-item.landscape { background: rgba(127, 127, 127, .14); }
     .welcome-item.teks  { overflow: visible; }
     .welcome-item.teks .teks-box {
       position: absolute; left: 0; right: 0; bottom: 0;
@@ -246,21 +243,6 @@
     /* Saat satu thumbnail ditunjuk, yang lain memudar */
     .works-grid.has-focus .works-thumb:not(.is-focus) { opacity: .16; }
     .works-empty { font-size: 14px; color: var(--soft); }
-
-    /* 5b-2. Preview gambar besar di samping kursor (saat thumbnail ditunjuk) */
-    .works-preview {
-      position: fixed; z-index: 36; left: 0; top: 0;
-      width: var(--works-preview-w); aspect-ratio: var(--ratio, 1.6);
-      max-height: 46vh;
-      overflow: hidden; pointer-events: none;
-      background: rgba(127, 127, 127, .12);
-      background: color-mix(in srgb, var(--ink) 7%, var(--bg));
-      box-shadow: 0 18px 40px rgba(0, 0, 0, .18);
-      opacity: 0; scale: .92;
-      transition: opacity .25s, scale .35s cubic-bezier(.2, .7, .1, 1);
-    }
-    .works-preview.is-on { opacity: 1; scale: 1; }
-    .works-preview > div { position: absolute; inset: 0; }
 
     /* 5c. Judul di samping kursor (huruf muncul acak / dissolve) */
     .works-label {
@@ -469,7 +451,7 @@
     }
     /* HP / layar sentuh: tidak ada hover */
     @media (hover: none) {
-      .works-label, .works-preview { display: none; }
+      .works-label { display: none; }
       .welcome-track { cursor: default; }
       /* Area ketuk lebih besar untuk menu & filter */
       .nav a, .works-filters button { padding: 10px 0; margin: -10px 0; }
@@ -487,7 +469,6 @@
       .welcome-caption { max-width: calc(100vw - 2 * var(--edge) - 170px); font-size: 18px; }
       .works-bar { flex-direction: column; gap: 14px; }
       .works-filters { flex-wrap: wrap; max-width: 62vw; gap: 10px 12px; }
-      .works-preview { display: none; }
       .detail-frame { width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -532,7 +513,6 @@
     </button>
   </div>
   <div class="works-label" id="worksLabel" aria-hidden="true"></div>
-  <div class="works-preview" id="worksPreview" aria-hidden="true"></div>
 
 
   <!-- ═════════════ DETAIL ═════════════ -->
@@ -603,7 +583,7 @@
       welcomeTengahHP: true,   // HP (layar ≤ 640 px): strip karya Welcome di tengah layar, bukan di bawah
 
       videoSerentak: 1,        // Works: maksimal video di grid yang jalan bersamaan (0 = semua diam)
-      videoDurasi: [3, 6],     // Works: tiap video jalan acak 3-6 detik, lalu berhenti
+      videoDurasi: [3, 5],     // Works: preview video saat hover jalan 3-5 detik, lalu berhenti
 
       urutkanAll: 'terbaru',      // Works > All:
                                // 'acak'    = foto & video bercampur, warna/tone yang mirip berdampingan
@@ -1080,7 +1060,8 @@
     const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
     const mod = (a, n) => ((a % n) + n) % n;
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const isTouchDevice = () => matchMedia('(hover: none)').matches;
+    const isTouchDevice = () => matchMedia('(hover: none)').matches || navigator.maxTouchPoints > 0;
+    const isSafari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
 
     // Angka "acak" yang selalu sama untuk teks yang sama
     function hash(str) {
@@ -1170,14 +1151,14 @@
     }
 
     function pumpThumbQueue() {
-      const limit = isTouchDevice() ? 2 : 3;
+      const limit = (isTouchDevice() || isSafari) ? 1 : 3;
       while (thumbActive < limit && thumbQueue.length) {
         const canvas = thumbQueue.shift();
         if (!canvas || !canvas.isConnected) continue;
         thumbActive++;
         captureCanvasFrame(canvas).finally(() => {
           thumbActive--;
-          pumpThumbQueue();
+          setTimeout(pumpThumbQueue, (isTouchDevice() || isSafari) ? 120 : 0);
         });
       }
     }
@@ -1194,7 +1175,7 @@
         v.setAttribute('muted', '');
         v.setAttribute('playsinline', '');
         v.setAttribute('webkit-playsinline', '');
-        v.preload = 'metadata';
+        v.preload = 'auto';
 
         let done = false;
         const finish = (ok) => {
@@ -1222,17 +1203,17 @@
           if (thumb && v.videoWidth && v.videoHeight) {
             thumb.style.setProperty('--ratio', (v.videoWidth / v.videoHeight).toFixed(3));
           }
-          // Di iOS Safari, play() singkat jauh lebih efektif memancing frame pertama daripada seek dini
+          try { v.currentTime = 0.05; } catch (e) {}
           const p = v.play();
           if (p && p.catch) p.catch(() => {});
         }, { once: true });
 
+        v.addEventListener('seeked', () => {
+          setTimeout(() => finish(true), 80);
+        }, { once: true });
+
         v.addEventListener('loadeddata', () => {
-          if ('requestVideoFrameCallback' in v) {
-            v.requestVideoFrameCallback(() => finish(true));
-          } else {
-            setTimeout(() => finish(true), 200);
-          }
+          setTimeout(() => finish(true), 250);
         }, { once: true });
 
         v.addEventListener('error', () => {
@@ -1398,7 +1379,7 @@
       // Baca rasio dengan antrean terbatas agar koneksi mobile tidak macet
       async function probeBatch(urls) {
         const queue = urls.slice();
-        const workers = isTouchDevice() ? 2 : 4;
+        const workers = (isTouchDevice() || isSafari) ? 1 : 4;
         await Promise.all(Array.from({ length: workers }, async () => {
           while (queue.length) await probe(queue.shift());
         }));
@@ -1495,10 +1476,13 @@
         loopLength = x;
       }
 
-      // Posisikan item. Hanya video yang terlihat di layar yang memuat src & diputar.
+      // Posisikan item. Batasi decoder video aktif di Safari/iOS agar tidak blank/crash.
       function layout() {
         if (!loopLength) return;
         const vw = innerWidth;
+        const maxLiveVids = (isTouchDevice() || isSafari) ? 2 : 5;
+        let liveCount = 0;
+
         for (const it of items) {
           let x = mod(it.x - current + it.w, loopLength) - it.w;
           let w = it.w;
@@ -1508,7 +1492,8 @@
           it.el.style.visibility = visible ? 'visible' : 'hidden';
           const vid = it.el.querySelector('video[data-vsrc]');
           if (vid) {
-            if (visible && !reduceMotion && state.page === 'welcome' && !state.detailOpen) {
+            if (visible && !reduceMotion && state.page === 'welcome' && !state.detailOpen && liveCount < maxLiveVids) {
+              liveCount++;
               activateVideo(vid, vid.dataset.vsrc);
             } else {
               unloadVideo(vid);
@@ -1635,7 +1620,6 @@
       const grid      = $('#worksGrid');
       const filtersEl = $('#worksFilters');
       const label     = $('#worksLabel');
-      const preview   = $('#worksPreview');
       const RATIOS    = [0.75, 0.8, 1, 1.33, 1.5, 1.6];
 
       const all = Object.keys(projectsData).flatMap(cat =>
@@ -1862,8 +1846,10 @@
         });
       }, { rootMargin: '300px 0px' });
 
-      // Hanya 1-2 thumbnail aktif yang memakai elemen <video> asli di atas <canvas>
+      // Hanya thumbnail video yang diarahkan kursor yang memutar preview 3-5 detik langsung di dalam kotak thumbnail
       const playing = new Map();                        // thumb → { video, timer }
+      let hoveredVideoThumb = null;
+
       function stopThumbVideo(thumb) {
         const entry = playing.get(thumb);
         if (!entry) return;
@@ -1872,38 +1858,31 @@
         unloadVideo(entry.video);
         entry.video.remove();
       }
-      function stopAllVideos() { [...playing.keys()].forEach(stopThumbVideo); }
-      function onScreen(el) {
-        const r = el.getBoundingClientRect();
-        return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+      function stopAllVideos() {
+        hoveredVideoThumb = null;
+        [...playing.keys()].forEach(stopThumbVideo);
       }
-      function pickVideo() {
-        setTimeout(pickVideo, 900 + Math.random() * 800);
-        let max = SETTINGS.videoSerentak ?? 1;
-        if (isTouchDevice()) max = Math.min(max, 1);    // HP: cukup 1 video hidup agar hemat decoder
-        if (!max || reduceMotion || document.hidden || state.page !== 'works' || state.detailOpen) return stopAllVideos();
-        playing.forEach((_, thumb) => { if (!thumb.isConnected || !onScreen(thumb)) stopThumbVideo(thumb); });
-        if (playing.size >= max) return;
 
-        const pool = $$('.works-thumb', grid).filter(t => {
-          const c = t.querySelector('canvas[data-vsrc]');
-          return c && c.dataset.ready === '1' && !playing.has(t) && onScreen(t);
-        });
-        if (!pool.length) return;
+      function previewHoverVideo(thumb) {
+        if (thumb === hoveredVideoThumb) return;
+        hoveredVideoThumb = thumb;
+        [...playing.keys()].forEach(t => { if (t !== thumb) stopThumbVideo(t); });
+        if (!thumb || reduceMotion || state.page !== 'works' || state.detailOpen) return;
 
-        const thumb = pool[Math.floor(Math.random() * pool.length)];
         const c = thumb.querySelector('canvas[data-vsrc]');
+        if (!c || !c.dataset.vsrc) return;
+
         const v = document.createElement('video');
         v.className = 'cover vid-live';
         v.loop = true;
         thumb.appendChild(v);
         activateVideo(v, c.dataset.vsrc);
 
-        const [a, b] = SETTINGS.videoDurasi || [3, 6];
-        const timer = setTimeout(() => stopThumbVideo(thumb), (a + Math.random() * (b - a)) * 1000);
+        // Otomatis berhenti setelah 3 - 5 detik
+        const durationMs = 3000 + Math.random() * 2000;
+        const timer = setTimeout(() => stopThumbVideo(thumb), durationMs);
         playing.set(thumb, { video: v, timer });
       }
-      pickVideo();
 
       function fitThumb(el) {
         const t = el.closest && el.closest('.works-thumb');
@@ -1914,7 +1893,7 @@
       document.addEventListener('load', e => fitThumb(e.target), true);
       document.addEventListener('loadedmetadata', e => fitThumb(e.target), true);
 
-      // ── Hover (desktop): judul (dissolve) + preview mengikuti kursor ──
+      // ── Hover (desktop): hanya teks judul (dissolve) mengikuti kursor tanpa pop-up video/gambar ──
       let labelText = '';
       function showLabel(text) {
         if (text !== labelText) {
@@ -1928,28 +1907,15 @@
         label.classList.add('is-on');
       }
 
-      let shownThumb = null;
-      function showPreview(thumb) {
-        if (thumb === shownThumb) return;
-        shownThumb = thumb;
-        $$('video', preview).forEach(unloadVideo);
-        const w = all[thumb.dataset.id], i = +thumb.dataset.i, s = w.shots[i];
-        preview.style.setProperty('--ratio', thumb.style.getPropertyValue('--ratio') || 1.6);
-        preview.innerHTML = `<div>${media(s.big, w.title + '-' + i, 'cover', false, s.altBig)}</div>`;
-        const pv = preview.querySelector('video');
-        if (pv) activateVideo(pv, s.big);
-        preview.classList.add('is-on');
-      }
-
       let tx = 0, ty = 0, cx = 0, cy = 0, following = false;
       function follow() {
         cx += (tx - cx) * 0.22;
         cy += (ty - cy) * 0.22;
-        const pw = preview.offsetWidth, ph = preview.offsetHeight;
-        const x = clamp(cx + 18, 8, innerWidth - Math.max(pw, label.offsetWidth) - 8);
-        const y = clamp(cy + 18, 8, innerHeight - ph - 8);
-        label.style.transform   = `translate(${x}px, ${y - 20}px)`;
-        preview.style.transform = `translate(${x}px, ${y}px)`;
+        const lw = label.offsetWidth || 120;
+        const lh = label.offsetHeight || 16;
+        const x = clamp(cx + 16, 8, innerWidth - lw - 8);
+        const y = clamp(cy - 22, 8, innerHeight - lh - 8);
+        label.style.transform = `translate(${x}px, ${y}px)`;
         if (following) requestAnimationFrame(follow);
       }
 
@@ -1958,10 +1924,8 @@
         $$('.works-thumb.is-focus', grid).forEach(t => t.classList.remove('is-focus'));
         label.classList.remove('is-on');
         labelText = '';
-        $$('video', preview).forEach(unloadVideo);
-        preview.classList.remove('is-on');
-        shownThumb = null;
         following = false;
+        previewHoverVideo(null);
       }
 
       grid.addEventListener('pointermove', e => {
@@ -1975,7 +1939,7 @@
         thumb.classList.add('is-focus');
         grid.classList.add('has-focus');
         showLabel(all[thumb.dataset.id].title);
-        showPreview(thumb);
+        previewHoverVideo(thumb);
       });
       grid.addEventListener('pointerleave', clearFocus);
       grid.addEventListener('click', e => {
@@ -2260,9 +2224,8 @@
     const PAGES = ['welcome', 'works', 'info'];
     let pageBeforeInfo = 'welcome';
 
-    function setPage() {
-      const fromHash = location.hash.slice(1);
-      const next = PAGES.includes(fromHash) ? fromHash : 'welcome';
+    function goToPage(targetPage, updateHash = true) {
+      const next = PAGES.includes(targetPage) ? targetPage : 'welcome';
       if (next === 'info' && state.page !== 'info') pageBeforeInfo = state.page;
 
       state.page = next;
@@ -2273,13 +2236,35 @@
         on ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
       });
 
+      if (updateHash && location.protocol !== 'about:') {
+        try {
+          if (location.hash.slice(1) !== next) location.hash = '#' + next;
+        } catch (e) {}
+      }
+
       Detail.close();
       if (next !== 'welcome') Welcome.reset();
       if (next !== 'works') { Works.clearFocus(); Works.stopAllVideos(); } else Works.onOpen();
       if (next === 'info') Info.onOpen(); else Info.onClose();
     }
+
+    function setPage() {
+      const fromHash = location.hash.slice(1);
+      goToPage(PAGES.includes(fromHash) ? fromHash : state.page || 'welcome', false);
+    }
+
+    document.addEventListener('click', e => {
+      const link = e.target.closest('a[href^="#"]');
+      if (!link) return;
+      const target = link.getAttribute('href').slice(1);
+      if (PAGES.includes(target)) {
+        e.preventDefault();
+        goToPage(target, true);
+      }
+    });
+
     addEventListener('hashchange', setPage);
-    $('#infoClose').addEventListener('click', () => { location.hash = '#' + pageBeforeInfo; });
+    $('#infoClose').addEventListener('click', () => { goToPage(pageBeforeInfo, true); });
 
     // Scroll mouse / trackpad
     addEventListener('wheel', e => {
@@ -2301,7 +2286,7 @@
         if (['ArrowUp', 'ArrowLeft'].includes(e.key))         { e.preventDefault(); Detail.go(-1); }
         return;
       }
-      if (state.page === 'info' && e.key === 'Escape') location.hash = '#' + pageBeforeInfo;
+      if (state.page === 'info' && e.key === 'Escape') goToPage(pageBeforeInfo, true);
       if (state.page === 'welcome') Welcome.onKey(e.key);
     });
 
